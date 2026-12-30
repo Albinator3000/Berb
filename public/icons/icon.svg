@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f0f0f"/>
+  <!-- Banana peel skirt -->
+  <ellipse cx="256" cy="340" rx="110" ry="70" fill="#F4D03F"/>
+  <path d="M180 290 Q140 250 148 210 Q175 255 200 275" fill="#F4D03F"/>
+  <path d="M332 290 Q372 250 364 210 Q337 255 312 275" fill="#F4D03F"/>
+  <path d="M256 285 Q235 240 232 205 Q256 240 280 205 Q277 240 256 285" fill="#F4D03F"/>
+  <!-- Green stem leaf -->
+  <path d="M200 208 Q168 170 178 150 Q206 180 212 215" fill="#2ECC71"/>
+  <!-- White duck body -->
+  <ellipse cx="256" cy="270" rx="76" ry="62" fill="white"/>
+  <!-- White duck head -->
+  <circle cx="256" cy="175" r="82" fill="white"/>
+  <!-- Eyes -->
+  <circle cx="224" cy="162" r="20" fill="#1a1a1a"/>
+  <circle cx="288" cy="162" r="20" fill="#1a1a1a"/>
+  <circle cx="230" cy="156" r="8" fill="white"/>
+  <circle cx="294" cy="156" r="8" fill="white"/>
+  <!-- Orange beak -->
+  <path d="M228 196 L256 218 L284 196 Q256 184 228 196Z" fill="#E67E22"/>
+  <!-- Wing -->
+  <path d="M182 262 Q196 240 236 240 Q224 272 182 272Z" fill="#f0f0f0"/>
+  <!-- Feet -->
+  <path d="M210 352 L192 372 L186 380 L200 381 L210 362 L220 381 L232 381 L226 362" fill="#E67E22"/>
+  <path d="M302 352 L320 372 L326 380 L312 381 L302 362 L292 381 L280 381 L286 362" fill="#E67E22"/>
+</svg>

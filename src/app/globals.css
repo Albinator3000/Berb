@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-base: #0f0f0f;
+  --bg-card: #1a1a1a;
+  --bg-elevated: #242424;
+}
+
+html, body {
+  background-color: #0f0f0f;
+  color: #f5f5f5;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Hide scrollbar but keep functionality */
+::-webkit-scrollbar {
+  width: 2px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #333;
+  border-radius: 2px;
+}
+
+/* Mascot animations */
+.kim-float {
+  animation: kim-float 3s ease-in-out infinite;
+}
+
+.kim-eyes {
+  animation: kim-blink 5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.reginald-wobble {
+  animation: reginald-wobble 2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+  display: inline-block;
+}
+
+.mapple-bounce {
+  animation: mapple-bounce 1.8s ease-in-out infinite;
+  display: inline-block;
+}
+
+@keyframes kim-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes kim-blink {
+  0%, 88%, 100% { transform: scaleY(1); }
+  92% { transform: scaleY(0.08); }
+}
+
+@keyframes reginald-wobble {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes mapple-bounce {
+  0%, 100% { transform: translateY(0px) scaleY(1); }
+  40% { transform: translateY(-14px) scaleY(1.06); }
+  65% { transform: translateY(-5px) scaleY(0.97); }
+}
+
+@keyframes wing-flap {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-12deg); }
+}
+
+/* Swipe card animation */
+.card-swipe-left {
+  animation: swipe-left 0.3s ease-in forwards;
+}
+.card-swipe-right {
+  animation: swipe-right 0.3s ease-in forwards;
+}
+.card-enter-left {
+  animation: enter-left 0.35s ease-out forwards;
+}
+.card-enter-right {
+  animation: enter-right 0.35s ease-out forwards;
+}
+
+@keyframes swipe-left {
+  to { transform: translateX(-110%) rotate(-8deg); opacity: 0; }
+}
+@keyframes swipe-right {
+  to { transform: translateX(110%) rotate(8deg); opacity: 0; }
+}
+@keyframes enter-left {
+  from { transform: translateX(60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes enter-right {
+  from { transform: translateX(-60px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Pulse for loading */
+.bite-loading {
+  animation: bite-pulse 1.5s ease-in-out infinite;
+}
+@keyframes bite-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+
+/* Category pill gradient borders */
+.category-glow {
+  box-shadow: 0 0 12px currentColor;
+}
