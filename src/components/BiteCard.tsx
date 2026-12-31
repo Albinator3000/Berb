@@ -19,6 +19,9 @@ interface BiteCardProps {
   onSwipeLeft?: () => void;
   onSwipeRight?: () => void;
   onSaveToggle?: (id: string, saved: boolean) => void;
+  onFocusMore?: () => void;
+  onFocusLess?: () => void;
+  focusMode?: 'more' | 'less' | null;
   animationClass?: string;
 }
 
@@ -27,6 +30,9 @@ export function BiteCard({
   onSwipeLeft,
   onSwipeRight,
   onSaveToggle,
+  onFocusMore,
+  onFocusLess,
+  focusMode,
   animationClass = '',
 }: BiteCardProps) {
   const [isSaved, setIsSaved] = useState(bite.saved ?? false);
@@ -141,12 +147,48 @@ export function BiteCard({
         <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>{bite.actionable}</p>
       </div>
 
-      {/* Swipe hint */}
-      {(onSwipeLeft || onSwipeRight) && (
-        <div className="flex items-center justify-center gap-2 mt-4">
-          <span className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>← swipe for more →</span>
-        </div>
-      )}
+      {/* Bottom row: swipe hint + focus buttons */}
+      <div className="flex items-center justify-between mt-4">
+        <span className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+          {(onSwipeLeft || onSwipeRight) ? '← swipe for more →' : ''}
+        </span>
+        {(onFocusMore || onFocusLess) && (
+          <div className="flex gap-2">
+            <button
+              onClick={(e) => { e.stopPropagation(); onFocusLess?.(); }}
+              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
+              style={focusMode === 'less' ? {
+                background: 'rgba(220,38,38,0.18)',
+                border: '1px solid rgba(220,38,38,0.5)',
+                color: '#ef4444',
+              } : {
+                background: 'transparent',
+                border: '1px solid var(--border-card)',
+                color: 'var(--text)',
+              }}
+              aria-label="Less of this topic"
+            >
+              −
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onFocusMore?.(); }}
+              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
+              style={focusMode === 'more' ? {
+                background: 'rgba(22,163,74,0.18)',
+                border: '1px solid rgba(22,163,74,0.5)',
+                color: '#16a34a',
+              } : {
+                background: 'transparent',
+                border: '1px solid var(--border-card)',
+                color: 'var(--text)',
+              }}
+              aria-label="More of this topic"
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

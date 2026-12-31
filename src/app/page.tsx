@@ -254,6 +254,20 @@ export default function HomePage() {
             onSwipeLeft={handleSwipeLeft}
             onSwipeRight={index > 0 ? handleSwipeRight : undefined}
             animationClass={animClass}
+            focusMode={focusMode}
+            onFocusMore={() => {
+              const topic = currentBite.title;
+              setFocusMode('more');
+              setFocusTopic(topic);
+              setAnimClass('');
+              addBite(currentBite.category, topic);
+            }}
+            onFocusLess={() => {
+              setFocusMode('less');
+              setFocusTopic(null);
+              setAnimClass('');
+              addBite(undefined, null);
+            }}
           />
         ) : (
           <div className="text-center py-12" style={mutedStyle}>
@@ -283,77 +297,16 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Action row: focus buttons + next bite ── */}
+      {/* ── Next bite button ─────────────────────── */}
       {!isQuizActive && (
-        <div className="flex items-center justify-between pb-4 px-1 gap-3">
-          {/* Focus mode buttons */}
-          <div className="flex gap-2">
-            <button
-              onClick={() => {
-                setFocusMode('less');
-                setFocusTopic(null);
-                setAnimClass('');
-                addBite(undefined, null);
-              }}
-              disabled={loading}
-              className="w-8 h-8 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 disabled:opacity-30 flex items-center justify-center"
-              style={focusMode === 'less' ? {
-                background: 'rgba(220,38,38,0.18)',
-                border: '1px solid rgba(220,38,38,0.5)',
-                color: '#ef4444',
-              } : {
-                background: 'transparent',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
-              }}
-              aria-label="Less of this topic"
-            >
-              −
-            </button>
-            <button
-              onClick={() => {
-                const topic = currentBite?.title ?? null;
-                setFocusMode('more');
-                setFocusTopic(topic);
-                setAnimClass('');
-                addBite(currentBite?.category, topic);
-              }}
-              disabled={loading || !currentBite}
-              className="w-8 h-8 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 disabled:opacity-30 flex items-center justify-center"
-              style={focusMode === 'more' ? {
-                background: 'rgba(22,163,74,0.18)',
-                border: '1px solid rgba(22,163,74,0.5)',
-                color: '#16a34a',
-              } : {
-                background: 'transparent',
-                border: '1px solid var(--border)',
-                color: 'var(--text)',
-              }}
-              aria-label="More of this topic"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Focus label when active */}
-          {focusMode === 'more' && focusTopic && (
-            <span
-              className="text-[9px] font-medium tracking-wide truncate flex-1 text-center"
-              style={{ color: '#16a34a', opacity: 0.8 }}
-            >
-              {focusTopic}
-            </span>
-          )}
-          {focusMode !== 'more' && <span className="flex-1" />}
-
-          {/* Next bite */}
+        <div className="flex justify-center pb-4">
           <button
             onClick={() => {
               setAnimClass('');
               addBite();
             }}
             disabled={loading}
-            className="text-xs transition-colors px-4 py-2 rounded-full active:scale-95 disabled:opacity-30"
+            className="text-xs transition-colors px-5 py-2 rounded-full active:scale-95 disabled:opacity-30"
             style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}
           >
             {loading ? 'loading...' : '↻ next bite'}
