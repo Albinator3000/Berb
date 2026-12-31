@@ -58,7 +58,7 @@ let _ready: Promise<void> | null = null;
 async function getDb(): Promise<Client> {
   if (!_client) {
     _client = createClient({
-      url: process.env.TURSO_DATABASE_URL ?? 'file:berd.db',
+      url: process.env.TURSO_DATABASE_URL ?? 'file:berb.db',
       authToken: process.env.TURSO_AUTH_TOKEN,
     });
   }
@@ -287,9 +287,9 @@ function todayStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export async function getWordOfDay(): Promise<WordOfDay | null> {
+export async function getWordOfDay(date?: string): Promise<WordOfDay | null> {
   const c = await getDb();
-  const result = await c.execute({ sql: 'SELECT * FROM word_of_day WHERE date = ?', args: [todayStr()] });
+  const result = await c.execute({ sql: 'SELECT * FROM word_of_day WHERE date = ?', args: [date ?? todayStr()] });
   const row = result.rows[0] as AnyRow | undefined;
   if (!row) return null;
   return {
