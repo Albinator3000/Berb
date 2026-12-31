@@ -459,7 +459,7 @@ export default function SettingsPage() {
         <SectionLabel>about</SectionLabel>
         <p className="text-sm font-bold tracking-widest uppercase" style={{ color: 'var(--text)' }}>berb</p>
         <p className="text-[10px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Unstoppable winning.
+          Daily bites. Relentless learning. Unstoppable winning.
         </p>
         <p className="text-[9px] mt-2 tracking-widest" style={{ color: 'var(--border)' }}>v0.1.0</p>
       </section>
