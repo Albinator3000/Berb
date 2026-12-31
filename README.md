@@ -1,4 +1,4 @@
-# 🐦 Berd
+# 🐦 Berb
 
 Personalized daily knowledge bites — a PWA with animated fruit-duck mascots.
 
