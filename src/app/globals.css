@@ -113,6 +113,16 @@ html { scroll-behavior: smooth; }
   animation: animate-fade-in 0.4s ease-out forwards;
 }
 
+/* ── Quiz reveal (pass → show answer) ──────────────── */
+@keyframes quiz-reveal {
+  0%   { opacity: 0.2; transform: scale(0.97); }
+  60%  { transform: scale(1.025); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+.quiz-reveal {
+  animation: quiz-reveal 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
 /* ── Loading skeleton ───────────────────────────────── */
 .bite-loading {
   animation: bite-pulse 1.5s ease-in-out infinite;

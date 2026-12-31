@@ -20,6 +20,7 @@ const LABELS = ['A', 'B', 'C', 'D'] as const;
 export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
   const [current, setCurrent] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [passed, setPassed] = useState(false);
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [done, setDone] = useState(false);
 
@@ -30,10 +31,16 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
 
   const q = questions[current];
   const totalCorrect = answers.filter(Boolean).length;
+  const answered = selected !== null || passed;
 
   const handleSelect = (idx: number) => {
-    if (selected !== null) return; // already answered
+    if (answered) return;
     setSelected(idx);
+  };
+
+  const handlePass = () => {
+    if (answered) return;
+    setPassed(true);
   };
 
   const handleNext = () => {
@@ -41,6 +48,7 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
     const newAnswers = [...answers, correct];
     setAnswers(newAnswers);
     setSelected(null);
+    setPassed(false);
 
     if (current + 1 >= questions.length) {
       setDone(true);
@@ -50,26 +58,31 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
   };
 
   const handleDone = () => {
-    onComplete(totalCorrect + (selected === q.correct ? 1 : 0), questions.length);
+    onComplete(totalCorrect, questions.length);
   };
 
-  const optionColor = (idx: number): string => {
-    if (selected === null) return 'var(--bg-card)';
-    if (idx === q.correct) return '#16a34a18'; // green tint
-    if (idx === selected && idx !== q.correct) return '#dc262618'; // red tint
+  const optionBg = (idx: number): string => {
+    if (!answered) return 'var(--bg-card)';
+    if (idx === q.correct) return '#16a34a18';
+    if (idx === selected && idx !== q.correct) return '#dc262618';
     return 'var(--bg-card)';
   };
 
   const optionBorder = (idx: number): string => {
-    if (selected === null) return 'var(--border-card)';
+    if (!answered) return 'var(--border-card)';
     if (idx === q.correct) return '#16a34a66';
     if (idx === selected && idx !== q.correct) return '#dc262666';
     return 'var(--border-card)';
   };
 
+  const optionLabelColor = (idx: number): string => {
+    if (answered && idx === q.correct) return '#16a34a';
+    if (answered && idx === selected && idx !== q.correct) return '#dc2626';
+    return 'var(--text-muted)';
+  };
+
   if (done) {
-    const finalScore = totalCorrect;
-    const pct = Math.round((finalScore / questions.length) * 100);
+    const pct = Math.round((totalCorrect / questions.length) * 100);
     const msg =
       pct === 100 ? 'Perfect.' :
       pct >= 67 ? 'Solid.' :
@@ -85,13 +98,12 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
           {meta.label} check
         </p>
         <div className="text-5xl font-bold mb-2" style={{ color: 'var(--text)' }}>
-          {finalScore}/{questions.length}
+          {totalCorrect}/{questions.length}
         </div>
         <p className="text-sm mb-1" style={{ color: 'var(--text-muted)' }}>{msg}</p>
         <p className="text-xs mb-6" style={{ color: 'var(--text-muted)', opacity: 0.6 }}>
           {pct >= 67 ? 'Your level in this topic just went up.' : 'Keep reading to build depth.'}
         </p>
-        {/* progress bar */}
         <div className="rounded-full h-1.5 mb-6" style={{ background: 'var(--bg-skel)' }}>
           <div
             className="h-1.5 rounded-full transition-all duration-700"
@@ -133,20 +145,20 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
       </p>
 
       {/* options */}
-      <div className="space-y-2.5 mb-5">
+      <div className="space-y-2.5 mb-4">
         {q.options.map((opt, idx) => (
           <button
             key={idx}
             onClick={() => handleSelect(idx)}
-            className="w-full text-left flex items-start gap-3 rounded-xl px-4 py-3 transition-all duration-200 active:scale-[0.98]"
+            className={`w-full text-left flex items-start gap-3 rounded-xl px-4 py-3 transition-all duration-200 active:scale-[0.98]${passed && idx === q.correct ? ' quiz-reveal' : ''}`}
             style={{
-              background: optionColor(idx),
+              background: optionBg(idx),
               border: `1px solid ${optionBorder(idx)}`,
             }}
           >
             <span
-              className="text-xs font-bold shrink-0 mt-0.5"
-              style={{ color: selected !== null && idx === q.correct ? '#16a34a' : 'var(--text-muted)' }}
+              className="text-xs font-bold shrink-0 mt-0.5 transition-colors duration-300"
+              style={{ color: optionLabelColor(idx) }}
             >
               {LABELS[idx]}
             </span>
@@ -157,16 +169,36 @@ export function QuizCard({ category, questions, onComplete }: QuizCardProps) {
         ))}
       </div>
 
-      {/* next button (only after answering) */}
-      {selected !== null && (
-        <div className="flex justify-end">
+      {/* pass button — only before answering */}
+      {!answered && (
+        <div className="flex justify-center mb-3">
           <button
-            onClick={handleNext}
-            className="text-xs font-semibold tracking-widest uppercase px-5 py-2 rounded-full transition-all active:scale-95"
-            style={{ background: `${meta.color}22`, color: meta.color, border: `1px solid ${meta.color}44` }}
+            onClick={handlePass}
+            className="text-[10px] font-bold tracking-[0.2em] uppercase transition-all active:scale-95 px-4 py-1.5 rounded-full"
+            style={{ color: 'var(--text-muted)', border: '1px solid var(--border)', opacity: 0.6 }}
           >
-            {current + 1 >= questions.length ? 'See results' : 'Next →'}
+            pass
           </button>
+        </div>
+      )}
+
+      {/* next / see results — only after answering */}
+      {answered && (
+        <div className="flex justify-between items-center">
+          {passed && (
+            <span className="text-[10px] tracking-widest uppercase" style={{ color: '#16a34a', opacity: 0.8 }}>
+              correct answer shown
+            </span>
+          )}
+          <div className="ml-auto">
+            <button
+              onClick={handleNext}
+              className="text-xs font-semibold tracking-widest uppercase px-5 py-2 rounded-full transition-all active:scale-95"
+              style={{ background: `${meta.color}22`, color: meta.color, border: `1px solid ${meta.color}44` }}
+            >
+              {current + 1 >= questions.length ? 'See results' : 'Next →'}
+            </button>
+          </div>
         </div>
       )}
     </div>

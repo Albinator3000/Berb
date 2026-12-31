@@ -221,6 +221,24 @@ export function getAssessmentCount(): number {
   return (db.prepare('SELECT COUNT(*) as c FROM assessments').get() as { c: number }).c;
 }
 
+export function getBitesByMonth(): { month: string; count: number }[] {
+  const db = getDb();
+  return (db.prepare(`
+    SELECT strftime('%Y-%m', datetime(created_at / 1000, 'unixepoch')) as month, COUNT(*) as count
+    FROM bites GROUP BY month ORDER BY month ASC
+  `).all() as { month: string; count: number }[]);
+}
+
+export function getAssessmentStats(): { category: string; count: number; avgPct: number }[] {
+  const db = getDb();
+  const rows = db.prepare(`
+    SELECT category, COUNT(*) as count,
+      AVG(CAST(score AS FLOAT) / total * 100) as avg_pct
+    FROM assessments GROUP BY category
+  `).all() as { category: string; count: number; avg_pct: number }[];
+  return rows.map((r) => ({ category: r.category, count: r.count, avgPct: Math.round(r.avg_pct) }));
+}
+
 // ── Assessments ──────────────────────────────────────────────
 
 export function insertAssessment(category: string, score: number, total: number): Assessment {

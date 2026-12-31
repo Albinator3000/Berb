@@ -6,22 +6,79 @@ import { useTheme } from '@/components/ThemeProvider';
 
 type PermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
-interface KnowledgeLevel {
+interface AssessmentStat {
   category: string;
-  level: number;
+  count: number;
+  avgPct: number;
 }
 
 interface Stats {
   total: number;
   saved: number;
   quizzes: number;
-  knowledgeLevels: KnowledgeLevel[];
+  knowledgeLevels: { category: string; level: number }[];
+  monthly: { month: string; count: number }[];
+  assessmentStats: AssessmentStat[];
 }
 
 function levelToDepth(level: number): 1 | 2 | 3 {
   if (level >= 67) return 3;
   if (level >= 34) return 2;
   return 1;
+}
+
+function fillMonths(raw: { month: string; count: number }[]): { month: string; count: number }[] {
+  const result: { month: string; count: number }[] = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const found = raw.find((x) => x.month === key);
+    result.push({ month: key, count: found?.count ?? 0 });
+  }
+  return result;
+}
+
+const MONTH_LABELS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+function LineGraph({ raw }: { raw: { month: string; count: number }[] }) {
+  const data = fillMonths(raw);
+  const W = 300, H = 90, PAD_T = 10, PAD_B = 22, PAD_X = 10;
+  const chartW = W - PAD_X * 2;
+  const chartH = H - PAD_T - PAD_B;
+  const maxVal = Math.max(...data.map((d) => d.count), 1);
+
+  const pts = data.map((d, i) => ({
+    x: PAD_X + (i / (data.length - 1)) * chartW,
+    y: PAD_T + (1 - d.count / maxVal) * chartH,
+    mm: d.month.slice(5),
+    count: d.count,
+  }));
+
+  const polyline = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const gridYs = [0, 0.333, 0.667, 1].map((t) => PAD_T + t * chartH);
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ display: 'block', overflow: 'visible' }}>
+      {gridYs.map((y, i) => (
+        <line key={i} x1={PAD_X} y1={y} x2={W - PAD_X} y2={y}
+          stroke="rgba(120,113,108,0.18)" strokeWidth="0.5" />
+      ))}
+      {data.length > 1 && (
+        <polyline points={polyline} fill="none" stroke="var(--text)"
+          strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      {pts.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r="2.5" fill="var(--text)" />
+      ))}
+      {pts.map((p, i) => (
+        <text key={`m${i}`} x={p.x} y={H - 4} textAnchor="middle"
+          fontSize="8" fill="rgba(120,113,108,0.6)" fontFamily="inherit">
+          {MONTH_LABELS[parseInt(p.mm, 10) - 1] ?? p.mm}
+        </text>
+      ))}
+    </svg>
+  );
 }
 
 function SunIcon() {
@@ -84,16 +141,10 @@ export default function SettingsPage() {
     try {
       const perm = await Notification.requestPermission();
       setPermission(perm as PermissionState);
-      if (perm !== 'granted') {
-        setNotification('Permission was denied.');
-        return;
-      }
+      if (perm !== 'granted') { setNotification('Permission was denied.'); return; }
       const reg = await navigator.serviceWorker.ready;
       const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-      if (!vapidKey) {
-        setNotification('Push not configured — add NEXT_PUBLIC_VAPID_PUBLIC_KEY');
-        return;
-      }
+      if (!vapidKey) { setNotification('Push not configured — add NEXT_PUBLIC_VAPID_PUBLIC_KEY'); return; }
       const sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey) as unknown as BufferSource,
@@ -103,12 +154,8 @@ export default function SettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(sub.toJSON()),
       });
-      if (res.ok) {
-        setSubscribed(true);
-        setNotification('Push notifications enabled.');
-      } else {
-        setNotification('Failed to save subscription.');
-      }
+      if (res.ok) { setSubscribed(true); setNotification('Push notifications enabled.'); }
+      else setNotification('Failed to save subscription.');
     } catch (err) {
       setNotification(`Error: ${err instanceof Error ? err.message : 'unknown'}`);
     } finally {
@@ -156,6 +203,10 @@ export default function SettingsPage() {
     });
   };
 
+  const overallRetention = stats?.assessmentStats.length
+    ? Math.round(stats.assessmentStats.reduce((s, a) => s + a.avgPct, 0) / stats.assessmentStats.length)
+    : null;
+
   return (
     <div className="flex flex-col min-h-dvh px-4 pt-8 pb-6" style={{ color: 'var(--text)' }}>
 
@@ -190,16 +241,23 @@ export default function SettingsPage() {
             { label: 'SAVED', value: stats?.saved ?? '—' },
             { label: 'QUIZZES', value: stats?.quizzes ?? '—' },
           ].map(({ label, value }) => (
-            <div
-              key={label}
-              className="flex-1 rounded-xl p-3 text-center"
-              style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}
-            >
+            <div key={label} className="flex-1 rounded-xl p-3 text-center"
+              style={{ background: 'var(--bg)', border: '1px solid var(--border)' }}>
               <p className="text-base font-bold" style={{ color: 'var(--text)' }}>{value}</p>
               <p className="text-[9px] font-bold tracking-widest uppercase mt-0.5" style={{ color: 'var(--text-muted)' }}>{label}</p>
             </div>
           ))}
         </div>
+
+        {/* Line graph */}
+        {stats && (
+          <div className="mb-5">
+            <p className="text-[9px] font-bold tracking-[0.15em] uppercase mb-2" style={{ color: 'var(--text-muted)' }}>
+              bites · 6 months
+            </p>
+            <LineGraph raw={stats.monthly} />
+          </div>
+        )}
 
         {/* Per-category knowledge bars */}
         <div className="space-y-3">
@@ -212,10 +270,7 @@ export default function SettingsPage() {
             return (
               <div key={cat}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span
-                    className="text-[10px] font-bold tracking-widest uppercase"
-                    style={{ color: meta.color }}
-                  >
+                  <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: meta.color }}>
                     {meta.label}
                   </span>
                   <span className="text-[9px] font-medium tracking-widest" style={{ color: 'var(--text-muted)' }}>
@@ -223,15 +278,67 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${level}%`, background: meta.color }}
-                  />
+                  <div className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${level}%`, background: meta.color }} />
                 </div>
               </div>
             );
           })}
         </div>
+      </section>
+
+      {/* Retention section */}
+      <section className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+        <SectionLabel>retention</SectionLabel>
+
+        {!stats || stats.assessmentStats.length === 0 ? (
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+            Complete a knowledge check to see retention stats.
+            Checks unlock every 5 bites.
+          </p>
+        ) : (
+          <>
+            <div className="flex items-baseline gap-2 mb-4">
+              <span className="text-3xl font-bold" style={{ color: 'var(--text)' }}>{overallRetention}%</span>
+              <span className="text-[10px] tracking-widest uppercase" style={{ color: 'var(--text-muted)' }}>
+                avg · {stats.quizzes} check{stats.quizzes !== 1 ? 's' : ''}
+              </span>
+            </div>
+            <div className="space-y-3">
+              {CATEGORIES.map((cat) => {
+                const meta = CATEGORY_META[cat];
+                const stat = stats.assessmentStats.find((a) => a.category === cat);
+                if (!stat) return (
+                  <div key={cat}>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: 'var(--text-muted)', opacity: 0.4 }}>
+                        {meta.label}
+                      </span>
+                      <span className="text-[9px] tracking-widest" style={{ color: 'var(--text-muted)', opacity: 0.3 }}>no data</span>
+                    </div>
+                    <div className="h-1 rounded-full" style={{ background: 'var(--border)' }} />
+                  </div>
+                );
+                return (
+                  <div key={cat}>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-bold tracking-widest uppercase" style={{ color: meta.color }}>
+                        {meta.label}
+                      </span>
+                      <span className="text-[9px] font-medium tracking-widest" style={{ color: 'var(--text-muted)' }}>
+                        {stat.avgPct}% · {stat.count} check{stat.count !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                    <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                      <div className="h-full rounded-full transition-all duration-500"
+                        style={{ width: `${stat.avgPct}%`, background: meta.color }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </section>
 
       {/* Content section */}
@@ -242,34 +349,23 @@ export default function SettingsPage() {
             const meta = CATEGORY_META[cat];
             const enabled = enabledCategories.has(cat);
             return (
-              <button
-                key={cat}
-                onClick={() => toggleCategory(cat)}
+              <button key={cat} onClick={() => toggleCategory(cat)}
                 className="w-full flex items-center justify-between p-3 rounded-xl transition-all active:scale-[0.98]"
                 style={{
                   background: enabled ? `${meta.color}12` : 'var(--bg)',
                   border: `1px solid ${enabled ? meta.color + '33' : 'var(--border)'}`,
-                }}
-              >
+                }}>
                 <div className="text-left">
-                  <p
-                    className="text-[10px] font-bold tracking-widest uppercase"
-                    style={{ color: enabled ? meta.color : 'var(--text-muted)' }}
-                  >
+                  <p className="text-[10px] font-bold tracking-widest uppercase"
+                    style={{ color: enabled ? meta.color : 'var(--text-muted)' }}>
                     {meta.label}
                   </p>
-                  <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                    {meta.desc}
-                  </p>
+                  <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{meta.desc}</p>
                 </div>
-                <div
-                  className="w-10 h-5 rounded-full transition-all duration-200 relative ml-3 flex-shrink-0"
-                  style={{ background: enabled ? meta.color : 'var(--border)' }}
-                >
-                  <div
-                    className="absolute top-0.5 w-4 h-4 rounded-full shadow transition-all duration-200"
-                    style={{ left: enabled ? 20 : 2, background: 'var(--bg-card)' }}
-                  />
+                <div className="w-10 h-5 rounded-full transition-all duration-200 relative ml-3 flex-shrink-0"
+                  style={{ background: enabled ? meta.color : 'var(--border)' }}>
+                  <div className="absolute top-0.5 w-4 h-4 rounded-full shadow transition-all duration-200"
+                    style={{ left: enabled ? 20 : 2, background: 'var(--bg-card)' }} />
                 </div>
               </button>
             );
@@ -280,7 +376,6 @@ export default function SettingsPage() {
       {/* Notifications section */}
       <section className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <SectionLabel>notifications</SectionLabel>
-
         {permission === 'unsupported' ? (
           <p className="text-[11px] rounded-xl p-3" style={{ color: 'var(--text-muted)', background: 'var(--bg)' }}>
             Push notifications are not supported in this browser.
@@ -296,34 +391,25 @@ export default function SettingsPage() {
               notifications active
             </div>
             <div className="flex gap-2">
-              <button
-                onClick={handleTestNotification}
+              <button onClick={handleTestNotification}
                 className="flex-1 py-2.5 rounded-xl text-[11px] font-medium tracking-widest uppercase active:scale-95 transition-transform"
-                style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-              >
+                style={{ background: 'var(--bg)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}>
                 Send test
               </button>
-              <button
-                onClick={handleUnsubscribe}
-                disabled={subscribing}
+              <button onClick={handleUnsubscribe} disabled={subscribing}
                 className="flex-1 py-2.5 rounded-xl text-[11px] font-medium tracking-widest uppercase active:scale-95 transition-transform disabled:opacity-40"
-                style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444' }}
-              >
+                style={{ background: 'rgba(239,68,68,0.08)', color: '#ef4444' }}>
                 Disable
               </button>
             </div>
           </div>
         ) : (
-          <button
-            onClick={handleSubscribe}
-            disabled={subscribing}
+          <button onClick={handleSubscribe} disabled={subscribing}
             className="w-full py-3 rounded-xl text-[11px] font-bold tracking-widest uppercase active:scale-95 transition-transform disabled:opacity-40"
-            style={{ background: 'var(--text)', color: 'var(--bg)' }}
-          >
+            style={{ background: 'var(--text)', color: 'var(--bg)' }}>
             {subscribing ? 'enabling...' : 'enable notifications'}
           </button>
         )}
-
         {notification && (
           <p className="text-[10px] mt-3 rounded-xl px-3 py-2" style={{ color: 'var(--text-muted)', background: 'var(--bg)' }}>
             {notification}
@@ -336,8 +422,7 @@ export default function SettingsPage() {
         <SectionLabel>about</SectionLabel>
         <p className="text-sm font-bold tracking-widest uppercase" style={{ color: 'var(--text)' }}>birb</p>
         <p className="text-[10px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Daily knowledge bites powered by Gemini.
-          Built for lifelong learners.
+          Daily knowledge bites powered by a relentless passion for learning and winning.
         </p>
         <p className="text-[9px] mt-2 tracking-widest" style={{ color: 'var(--border)' }}>v0.1.0</p>
       </section>
