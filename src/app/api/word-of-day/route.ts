@@ -22,7 +22,7 @@ Return ONLY valid JSON (no markdown fences):
 
 export async function GET() {
   try {
-    const existing = getWordOfDay();
+    const existing = await getWordOfDay();
     if (existing) return NextResponse.json(existing);
 
     const result = await model.generateContent(PROMPT);
@@ -41,7 +41,7 @@ export async function GET() {
     };
 
     const today = new Date().toISOString().slice(0, 10);
-    const word = insertWordOfDay({
+    const word = await insertWordOfDay({
       date: today,
       word: data.word,
       partOfSpeech: data.part_of_speech,

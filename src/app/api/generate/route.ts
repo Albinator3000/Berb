@@ -84,7 +84,7 @@ export async function POST(request: Request) {
       category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
     }
 
-    const depth = getDepthForCategory(category);
+    const depth = await getDepthForCategory(category);
     const prompt = buildPrompt(category, depth, focusTopic);
     const result = await model.generateContent([PERSONA, prompt]);
     const rawText = result.response.text().trim();
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     bite.category = category;
     const biteDepth = ([1, 2, 3].includes(bite.depth ?? 0) ? bite.depth : depth) as 1 | 2 | 3;
 
-    const stored = insertBite({
+    const stored = await insertBite({
       category: bite.category,
       title: bite.title,
       body: bite.body,

@@ -94,13 +94,10 @@ export function BiteCard({
       {/* Top row: category pill + bookmark */}
       <div className="flex items-center justify-between mb-4">
         <span
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-widest uppercase"
+          className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold tracking-widest uppercase"
           style={{ background: `${meta.color}18`, color: meta.color, border: `1px solid ${meta.color}33` }}
         >
-          <span>{meta.label}</span>
-          {bite.depth && bite.depth > 1 && (
-            <span style={{ opacity: 0.6 }}>{'·'.repeat(bite.depth - 1)}</span>
-          )}
+          {meta.label}
         </span>
 
         <button
@@ -149,22 +146,27 @@ export function BiteCard({
 
       {/* Bottom row: swipe hint + focus buttons */}
       <div className="flex items-center justify-between mt-4">
-        <span className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
-          {(onSwipeLeft || onSwipeRight) ? '← swipe for more →' : ''}
+        <span
+          className="text-[11px] tracking-widest uppercase"
+          style={{ color: 'var(--text-muted)', opacity: 0.35, fontFamily: 'var(--font-mono, monospace)' }}
+        >
+          {(onSwipeLeft || onSwipeRight) ? 'swipe' : ''}
         </span>
         {(onFocusMore || onFocusLess) && (
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             <button
               onClick={(e) => { e.stopPropagation(); onFocusMore?.(); }}
-              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
+              className="h-6 px-3 rounded-full text-[11px] font-bold tracking-widest transition-all duration-300 active:scale-90 flex items-center justify-center"
               style={focusMode === 'more' ? {
-                background: 'rgba(22,163,74,0.18)',
-                border: '1px solid rgba(22,163,74,0.5)',
+                background: 'rgba(22,163,74,0.15)',
+                border: '1px solid rgba(22,163,74,0.45)',
                 color: '#16a34a',
+                fontFamily: 'var(--font-mono, monospace)',
               } : {
                 background: 'transparent',
-                border: '1px solid var(--border-card)',
-                color: 'var(--text)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-mono, monospace)',
               }}
               aria-label="More of this topic"
             >
@@ -172,15 +174,17 @@ export function BiteCard({
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); onFocusLess?.(); }}
-              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
+              className="h-6 px-3 rounded-full text-[11px] font-bold tracking-widest transition-all duration-300 active:scale-90 flex items-center justify-center"
               style={focusMode === 'less' ? {
-                background: 'rgba(220,38,38,0.18)',
-                border: '1px solid rgba(220,38,38,0.5)',
+                background: 'rgba(220,38,38,0.15)',
+                border: '1px solid rgba(220,38,38,0.45)',
                 color: '#ef4444',
+                fontFamily: 'var(--font-mono, monospace)',
               } : {
                 background: 'transparent',
-                border: '1px solid var(--border-card)',
-                color: 'var(--text)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-mono, monospace)',
               }}
               aria-label="Less of this topic"
             >

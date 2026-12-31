@@ -13,8 +13,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
 
-    const assessment = insertAssessment(category, score, total);
-    const newLevel = getKnowledgeLevel(category);
+    const assessment = await insertAssessment(category, score, total);
+    const newLevel = await getKnowledgeLevel(category);
     return NextResponse.json({ ...assessment, newLevel });
   } catch (err) {
     console.error('[/api/quiz/submit]', err);

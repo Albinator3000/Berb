@@ -3,7 +3,7 @@ import { getSavedBites } from '@/lib/db';
 
 export async function GET() {
   try {
-    const bites = getSavedBites();
+    const bites = await getSavedBites();
     return NextResponse.json(bites);
   } catch (err) {
     console.error('[/api/bites/saved]', err);

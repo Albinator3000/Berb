@@ -3,11 +3,13 @@ import { getAllKnowledgeLevels, getBiteStats, getAssessmentCount, getBitesByMont
 
 export async function GET() {
   try {
-    const { total, saved } = getBiteStats();
-    const quizzes = getAssessmentCount();
-    const knowledgeLevels = getAllKnowledgeLevels();
-    const monthly = getBitesByMonth();
-    const assessmentStats = getAssessmentStats();
+    const [{ total, saved }, quizzes, knowledgeLevels, monthly, assessmentStats] = await Promise.all([
+      getBiteStats(),
+      getAssessmentCount(),
+      getAllKnowledgeLevels(),
+      getBitesByMonth(),
+      getAssessmentStats(),
+    ]);
     return NextResponse.json({ total, saved, quizzes, knowledgeLevels, monthly, assessmentStats });
   } catch {
     return NextResponse.json({ error: 'failed' }, { status: 500 });

@@ -12,7 +12,7 @@ const withPWA = require('@ducanh2912/next-pwa').default({
 
 const nextConfig = withPWA({
   experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3'],
+    serverComponentsExternalPackages: ['@libsql/client'],
   },
 });
 

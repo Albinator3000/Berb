@@ -14,10 +14,10 @@ export interface QuizQuestion {
 export async function POST(request: Request) {
   try {
     const { category } = await request.json() as { category: string };
-    const level = getKnowledgeLevel(category);
+    const level = await getKnowledgeLevel(category);
 
     // Pull recent bites from this category as the source material
-    const recentBites = getBitesByCategory(category, 5);
+    const recentBites = await getBitesByCategory(category, 5);
     if (recentBites.length === 0) {
       return NextResponse.json({ error: 'No bites to quiz on yet' }, { status: 400 });
     }

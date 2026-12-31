@@ -12,7 +12,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid subscription object' }, { status: 400 });
     }
 
-    upsertPushSubscription(sub.endpoint, sub.keys.p256dh, sub.keys.auth);
+    await upsertPushSubscription(sub.endpoint, sub.keys.p256dh, sub.keys.auth);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('[/api/subscribe POST]', err);
@@ -26,7 +26,7 @@ export async function DELETE(request: Request) {
     if (!endpoint) {
       return NextResponse.json({ error: 'Missing endpoint' }, { status: 400 });
     }
-    deletePushSubscription(endpoint);
+    await deletePushSubscription(endpoint);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('[/api/subscribe DELETE]', err);
