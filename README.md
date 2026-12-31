@@ -116,7 +116,7 @@ All are hand-drawn SVGs with CSS keyframe animations (bob/float, wobble, bounce,
 
 ## Database
 
-SQLite file: `berd.db` (auto-created on first run, gitignored).
+SQLite file: `berb.db` (auto-created on first run, gitignored).
 
 Schema:
 - `bites` — id, category, title, body, actionable, created_at, saved
