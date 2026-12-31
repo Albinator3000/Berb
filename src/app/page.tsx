@@ -193,7 +193,7 @@ export default function HomePage() {
       <div className="flex items-start justify-between mb-5">
         <div>
           <h1 className="text-lg font-bold tracking-widest uppercase mb-1" style={{ letterSpacing: '0.18em' }}>
-            birb
+            berb
           </h1>
           {/* WED · DEC 30 · 23:45 with blinking colon */}
           <p className="text-[11px] font-medium tracking-widest uppercase mb-1 time-display" style={mutedStyle}>
@@ -212,7 +212,7 @@ export default function HomePage() {
             })()}
           </p>
           <p className="text-[10px] time-display" style={mutedStyle}>
-            {formatDuration(sessionMs)} on birb
+            {formatDuration(sessionMs)} on berb
           </p>
         </div>
         <button

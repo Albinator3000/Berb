@@ -6,7 +6,7 @@ function ensureInitialized() {
   if (initialized) return;
   const publicKey = process.env.VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const email = process.env.VAPID_EMAIL ?? 'mailto:birb@example.com';
+  const email = process.env.VAPID_EMAIL ?? 'mailto:berb@example.com';
 
   if (!publicKey || !privateKey) {
     throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set in environment');

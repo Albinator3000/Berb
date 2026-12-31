@@ -8,7 +8,7 @@ self.addEventListener('push', (event) => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: '🐦 Birb', body: event.data.text(), url: '/' };
+    payload = { title: '🐦 Berb', body: event.data.text(), url: '/' };
   }
 
   const options = {
@@ -18,13 +18,13 @@ self.addEventListener('push', (event) => {
     data: { url: payload.url ?? '/' },
     vibrate: [100, 50, 100],
     actions: [
-      { action: 'open', title: 'Open Birb' },
+      { action: 'open', title: 'Open Berb' },
       { action: 'dismiss', title: 'Dismiss' },
     ],
   };
 
   event.waitUntil(
-    self.registration.showNotification(payload.title ?? '🐦 Birb', options)
+    self.registration.showNotification(payload.title ?? '🐦 Berb', options)
   );
 });
 
