@@ -13,17 +13,13 @@ import { useTheme } from '@/components/ThemeProvider';
 const MASCOTS = [Kim, Reginald, Mapple] as const;
 const QUIZ_EVERY = 5; // trigger quiz after this many new bites
 
-function formatDateLine(date: Date, colonVisible: boolean): [string, string, string] {
-  // returns [prefix, colon, suffix] so colon can blink independently
+function formatDateLine(date: Date): { dayStr: string; dateStr: string; hh: string; mm: string } {
   const day = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
   const mon = date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
   const d = date.getDate();
   const hh = date.getHours().toString().padStart(2, '0');
   const mm = date.getMinutes().toString().padStart(2, '0');
-  const prefix = `${day} · ${mon} ${d} · ${hh}`;
-  const colon = colonVisible ? ':' : '\u200b'; // zero-width space keeps layout stable
-  const suffix = mm;
-  return [prefix, colon, suffix];
+  return { dayStr: `${day} · `, dateStr: `${mon} ${d}`, hh, mm };
 }
 
 function formatDuration(ms: number): string {
@@ -200,12 +196,14 @@ export default function HomePage() {
           <p className="text-[11px] font-medium tracking-widest uppercase mb-1 time-display" style={mutedStyle}>
             {(() => {
               const colonVisible = now.getSeconds() % 2 === 0;
-              const [prefix, colon, suffix] = formatDateLine(now, colonVisible);
+              const { dayStr, dateStr, hh, mm } = formatDateLine(now);
               return (
                 <>
-                  {prefix}
-                  <span style={{ opacity: colonVisible ? 1 : 0, transition: 'opacity 0.1s' }}>{':'}</span>
-                  {suffix}
+                  {dayStr}
+                  <span style={{ color: 'var(--text)' }}>{dateStr}</span>
+                  {` · ${hh}`}
+                  <span style={{ opacity: colonVisible ? 1 : 0, transition: 'opacity 0.1s' }}>:</span>
+                  {mm}
                 </>
               );
             })()}

@@ -209,6 +209,18 @@ export function getAllKnowledgeLevels(): KnowledgeLevel[] {
   }));
 }
 
+export function getBiteStats(): { total: number; saved: number } {
+  const db = getDb();
+  const total = (db.prepare('SELECT COUNT(*) as c FROM bites').get() as { c: number }).c;
+  const saved = (db.prepare('SELECT COUNT(*) as c FROM bites WHERE saved = 1').get() as { c: number }).c;
+  return { total, saved };
+}
+
+export function getAssessmentCount(): number {
+  const db = getDb();
+  return (db.prepare('SELECT COUNT(*) as c FROM assessments').get() as { c: number }).c;
+}
+
 // ── Assessments ──────────────────────────────────────────────
 
 export function insertAssessment(category: string, score: number, total: number): Assessment {
