@@ -10,8 +10,6 @@ export default function HomePage() {
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [animClass, setAnimClass] = useState('animate-fade-in');
-  const [kimWink, setKimWink] = useState(false);
-
   const generateBite = useCallback(async (category?: string) => {
     setLoading(true);
     try {
@@ -36,11 +34,6 @@ export default function HomePage() {
       if (bite) {
         setBites([bite]);
         setIndex(0);
-        // Trigger Kim wink after bite loads
-        setTimeout(() => {
-          setKimWink(true);
-          setTimeout(() => setKimWink(false), 1200);
-        }, 800);
       }
     });
   }, [generateBite]);
@@ -56,8 +49,6 @@ export default function HomePage() {
         setBites((prev) => [...prev, bite]);
         setIndex((i) => i + 1);
         setAnimClass('card-enter-left');
-        setKimWink(true);
-        setTimeout(() => setKimWink(false), 1200);
       }
     }
   };
@@ -93,7 +84,7 @@ export default function HomePage() {
 
       {/* Kim mascot */}
       <div className="flex justify-center mb-6">
-        <Kim size={110} wink={kimWink} />
+        <Kim size={110} />
       </div>
 
       {/* Bite card */}
@@ -146,8 +137,6 @@ export default function HomePage() {
                 setBites([bite]);
                 setIndex(0);
                 setAnimClass('animate-fade-in');
-                setKimWink(true);
-                setTimeout(() => setKimWink(false), 1200);
               }
             });
           }}
