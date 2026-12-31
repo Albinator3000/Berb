@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { toggleSaved } from '@/lib/db';
 
 export async function POST(
@@ -6,7 +7,8 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const saved = await toggleSaved(params.id);
+    const { userId } = await auth();
+    const saved = await toggleSaved(params.id, userId ?? '');
     return NextResponse.json({ id: params.id, saved });
   } catch (err) {
     console.error('[/api/bites/[id]/save]', err);

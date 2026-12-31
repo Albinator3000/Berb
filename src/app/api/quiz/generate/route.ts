@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getBitesByCategory, getKnowledgeLevel } from '@/lib/db';
 
@@ -13,11 +14,13 @@ export interface QuizQuestion {
 
 export async function POST(request: Request) {
   try {
+    const { userId } = await auth();
+    const uid = userId ?? '';
     const { category } = await request.json() as { category: string };
-    const level = await getKnowledgeLevel(category);
+    const level = await getKnowledgeLevel(category, uid);
 
     // Pull recent bites from this category as the source material
-    const recentBites = await getBitesByCategory(category, 5);
+    const recentBites = await getBitesByCategory(category, uid, 5);
     if (recentBites.length === 0) {
       return NextResponse.json({ error: 'No bites to quiz on yet' }, { status: 400 });
     }

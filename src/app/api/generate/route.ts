@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { insertBite, getDepthForCategory } from '@/lib/db';
 import { CATEGORIES } from '@/lib/categories';
@@ -77,6 +78,7 @@ Return ONLY valid JSON (no markdown fences):
 
 export async function POST(request: Request) {
   try {
+    const { userId } = await auth();
     const body = await request.json();
     let { category, focusTopic } = body as { category?: string; focusTopic?: string };
 
@@ -84,7 +86,7 @@ export async function POST(request: Request) {
       category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
     }
 
-    const depth = await getDepthForCategory(category);
+    const depth = await getDepthForCategory(category, userId ?? '');
     const prompt = buildPrompt(category, depth, focusTopic);
     const result = await model.generateContent([PERSONA, prompt]);
     const rawText = result.response.text().trim();
@@ -117,7 +119,7 @@ export async function POST(request: Request) {
       actionable: bite.actionable,
       source: bite.source ?? null,
       depth: biteDepth,
-    });
+    }, userId ?? '');
 
     return NextResponse.json(stored);
   } catch (err) {

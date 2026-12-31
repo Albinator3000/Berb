@@ -1,3 +1,4 @@
+import { ClerkProvider } from '@clerk/nextjs';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { BottomNav } from '@/components/BottomNav';
@@ -37,12 +38,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('birb-theme');if(t==='day'||t==='night')document.documentElement.setAttribute('data-theme',t)}catch{}` }} />
       </head>
       <body style={{ background: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen antialiased">
-        <ThemeProvider>
+        <ClerkProvider>
+          <ThemeProvider>
           <main className="max-w-md mx-auto pb-20 min-h-screen">
-            {children}
+          {children}
           </main>
           <BottomNav />
-        </ThemeProvider>
+          </ThemeProvider>
+        </ClerkProvider>
       </body>
     </html>
   );
