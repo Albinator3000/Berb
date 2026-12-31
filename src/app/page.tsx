@@ -13,18 +13,17 @@ import { useTheme } from '@/components/ThemeProvider';
 const MASCOTS = [Kim, Reginald, Mapple] as const;
 const QUIZ_EVERY = 5; // trigger quiz after this many new bites
 
-function formatClock(date: Date): string {
-  const h = date.getHours() % 12 || 12;
-  const m = date.getMinutes().toString().padStart(2, '0');
-  const ampm = date.getHours() >= 12 ? 'PM' : 'AM';
-  return `${h}:${m} ${ampm}`;
-}
-
-function formatDate(date: Date): string {
+function formatDateLine(date: Date, colonVisible: boolean): [string, string, string] {
+  // returns [prefix, colon, suffix] so colon can blink independently
   const day = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
   const mon = date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
   const d = date.getDate();
-  return `${day} · ${mon} ${d}`;
+  const hh = date.getHours().toString().padStart(2, '0');
+  const mm = date.getMinutes().toString().padStart(2, '0');
+  const prefix = `${day} · ${mon} ${d} · ${hh}`;
+  const colon = colonVisible ? ':' : '\u200b'; // zero-width space keeps layout stable
+  const suffix = mm;
+  return [prefix, colon, suffix];
 }
 
 function formatDuration(ms: number): string {
@@ -197,21 +196,21 @@ export default function HomePage() {
           <h1 className="text-lg font-bold tracking-widest uppercase mb-1" style={{ letterSpacing: '0.18em' }}>
             birb
           </h1>
-          <p className="text-[11px] font-medium tracking-widest uppercase mb-2 time-display" style={mutedStyle}>
-            {formatDate(now)}
+          {/* WED · DEC 30 · 23:45 with blinking colon */}
+          <p className="text-[11px] font-medium tracking-widest uppercase mb-1 time-display" style={mutedStyle}>
+            {(() => {
+              const colonVisible = now.getSeconds() % 2 === 0;
+              const [prefix, colon, suffix] = formatDateLine(now, colonVisible);
+              return (
+                <>
+                  {prefix}
+                  <span style={{ opacity: colonVisible ? 1 : 0, transition: 'opacity 0.1s' }}>{':'}</span>
+                  {suffix}
+                </>
+              );
+            })()}
           </p>
-          <div className="flex items-baseline gap-2 time-display">
-            <span className="text-[9px] font-bold tracking-widest uppercase" style={mutedStyle}>in</span>
-            <span className="text-sm font-medium tabular-nums" style={{ color: 'var(--text)' }}>
-              {formatClock(sessionStart.current)}
-            </span>
-            <span className="text-xs" style={mutedStyle}>:</span>
-            <span className="text-sm font-medium tabular-nums" style={{ color: 'var(--text)' }}>
-              {formatClock(now)}
-            </span>
-            <span className="text-[9px] font-bold tracking-widest uppercase" style={mutedStyle}>out</span>
-          </div>
-          <p className="text-[10px] mt-1 time-display" style={mutedStyle}>
+          <p className="text-[10px] time-display" style={mutedStyle}>
             {formatDuration(sessionMs)} on birb
           </p>
         </div>
