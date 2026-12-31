@@ -110,20 +110,26 @@ async function getDb(): Promise<Client> {
           total INTEGER NOT NULL,
           created_at INTEGER NOT NULL
         )`,
-        `CREATE INDEX IF NOT EXISTS idx_bites_user_category ON bites(user_id, category)`,
-        `CREATE INDEX IF NOT EXISTS idx_bites_user_saved ON bites(user_id, saved)`,
         `CREATE INDEX IF NOT EXISTS idx_bites_created ON bites(created_at DESC)`,
-        `CREATE INDEX IF NOT EXISTS idx_assessments_user ON assessments(user_id, category)`,
       ]) {
         await c.execute(sql);
       }
 
-      // Column migrations for existing installs
+      // Column migrations for existing installs — must run before indexes that use new columns
       for (const sql of [
         'ALTER TABLE bites ADD COLUMN source TEXT',
         'ALTER TABLE bites ADD COLUMN depth INTEGER NOT NULL DEFAULT 1',
         'ALTER TABLE bites ADD COLUMN user_id TEXT NOT NULL DEFAULT \'\'',
         'ALTER TABLE assessments ADD COLUMN user_id TEXT NOT NULL DEFAULT \'\'',
+      ]) {
+        try { await c.execute(sql); } catch { /* already exists */ }
+      }
+
+      // Indexes on user_id — added after column migration so they don't fail on old DBs
+      for (const sql of [
+        'CREATE INDEX IF NOT EXISTS idx_bites_user_category ON bites(user_id, category)',
+        'CREATE INDEX IF NOT EXISTS idx_bites_user_saved ON bites(user_id, saved)',
+        'CREATE INDEX IF NOT EXISTS idx_assessments_user ON assessments(user_id, category)',
       ]) {
         try { await c.execute(sql); } catch { /* already exists */ }
       }
