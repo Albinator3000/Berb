@@ -132,6 +132,7 @@ export default function SettingsPage() {
   const [subscribing, setSubscribing] = useState(false);
   const [notification, setNotification] = useState('');
   const [enabledCategories, setEnabledCategories] = useState<Set<string>>(new Set(CATEGORIES));
+  const [contentOpen, setContentOpen] = useState(false);
   const [stats, setStats] = useState<Stats | null>(null);
   const [quota, setQuota] = useState<QuotaData | null>(null);
   const [quotaLoading, setQuotaLoading] = useState(false);
@@ -364,35 +365,49 @@ export default function SettingsPage() {
       </section>
 
       {/* Content section */}
-      <section className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
-        <SectionLabel>content</SectionLabel>
-        <div className="space-y-2">
-          {CATEGORIES.map((cat) => {
-            const meta = CATEGORY_META[cat];
-            const enabled = enabledCategories.has(cat);
-            return (
-              <button key={cat} onClick={() => toggleCategory(cat)}
-                className="w-full flex items-center justify-between p-3 rounded-xl transition-all active:scale-[0.98]"
-                style={{
-                  background: enabled ? `${meta.color}12` : 'var(--bg)',
-                  border: `1px solid ${enabled ? meta.color + '33' : 'var(--border)'}`,
-                }}>
-                <div className="text-left">
-                  <p className="text-[10px] font-bold tracking-widest uppercase"
-                    style={{ color: enabled ? meta.color : 'var(--text-muted)' }}>
-                    {meta.label}
-                  </p>
-                  <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{meta.desc}</p>
-                </div>
-                <div className="w-10 h-5 rounded-full transition-all duration-200 relative ml-3 flex-shrink-0"
-                  style={{ background: enabled ? meta.color : 'var(--border)' }}>
-                  <div className="absolute top-0.5 w-4 h-4 rounded-full shadow transition-all duration-200"
-                    style={{ left: enabled ? 20 : 2, background: 'var(--bg-card)' }} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      <section className="rounded-2xl overflow-hidden mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+        <button
+          className="w-full flex items-center justify-between p-4 transition-all active:scale-[0.99]"
+          onClick={() => setContentOpen((v) => !v)}
+        >
+          <p className="text-[9px] font-bold tracking-[0.2em] uppercase" style={{ color: 'var(--text-muted)' }}>content</p>
+          <svg
+            width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"
+            strokeLinecap="round" strokeLinejoin="round"
+            style={{ color: 'var(--text-muted)', transform: contentOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+          >
+            <polyline points="2,4 6,8 10,4" />
+          </svg>
+        </button>
+        {contentOpen && (
+          <div className="px-4 pb-4 space-y-2">
+            {CATEGORIES.map((cat) => {
+              const meta = CATEGORY_META[cat];
+              const enabled = enabledCategories.has(cat);
+              return (
+                <button key={cat} onClick={() => toggleCategory(cat)}
+                  className="w-full flex items-center justify-between p-3 rounded-xl transition-all active:scale-[0.98]"
+                  style={{
+                    background: enabled ? `${meta.color}12` : 'var(--bg)',
+                    border: `1px solid ${enabled ? meta.color + '33' : 'var(--border)'}`,
+                  }}>
+                  <div className="text-left">
+                    <p className="text-[10px] font-bold tracking-widest uppercase"
+                      style={{ color: enabled ? meta.color : 'var(--text-muted)' }}>
+                      {meta.label}
+                    </p>
+                    <p className="text-[10px] mt-0.5" style={{ color: 'var(--text-muted)' }}>{meta.desc}</p>
+                  </div>
+                  <div className="w-10 h-5 rounded-full transition-all duration-200 relative ml-3 flex-shrink-0"
+                    style={{ background: enabled ? meta.color : 'var(--border)' }}>
+                    <div className="absolute top-0.5 w-4 h-4 rounded-full shadow transition-all duration-200"
+                      style={{ left: enabled ? 20 : 2, background: 'var(--bg-card)' }} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Notifications section */}
