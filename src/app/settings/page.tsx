@@ -6,6 +6,20 @@ import { useTheme } from '@/components/ThemeProvider';
 
 type PermissionState = 'default' | 'granted' | 'denied' | 'unsupported';
 
+interface QuotaData {
+  ok: boolean;
+  status: number;
+  model: string;
+  rpmLimit: string | null;
+  rpmRemaining: string | null;
+  rpmReset: string | null;
+  tpmLimit: string | null;
+  tpmRemaining: string | null;
+  quotaRemaining: string | null;
+  checkedAt: number;
+  error?: string;
+}
+
 interface AssessmentStat {
   category: string;
   count: number;
@@ -119,6 +133,14 @@ export default function SettingsPage() {
   const [notification, setNotification] = useState('');
   const [enabledCategories, setEnabledCategories] = useState<Set<string>>(new Set(CATEGORIES));
   const [stats, setStats] = useState<Stats | null>(null);
+  const [quota, setQuota] = useState<QuotaData | null>(null);
+  const [quotaLoading, setQuotaLoading] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  const fetchQuota = () => {
+    setQuotaLoading(true);
+    fetch('/api/quota').then((r) => r.json()).then(setQuota).catch(() => {}).finally(() => setQuotaLoading(false));
+  };
 
   useEffect(() => {
     if (!('Notification' in window)) {
@@ -418,13 +440,135 @@ export default function SettingsPage() {
       </section>
 
       {/* About section */}
-      <section className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+      <section className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <SectionLabel>about</SectionLabel>
         <p className="text-sm font-bold tracking-widest uppercase" style={{ color: 'var(--text)' }}>birb</p>
         <p className="text-[10px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           Daily knowledge bites powered by a relentless passion for learning and winning.
         </p>
         <p className="text-[9px] mt-2 tracking-widest" style={{ color: 'var(--border)' }}>v0.1.0</p>
+      </section>
+
+      {/* Advanced section */}
+      <section className="rounded-2xl overflow-hidden" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
+        <button
+          className="w-full flex items-center justify-between p-4 transition-all active:scale-[0.99]"
+          onClick={() => {
+            if (!advancedOpen && !quota) fetchQuota();
+            setAdvancedOpen((v) => !v);
+          }}
+        >
+          <p className="text-[9px] font-bold tracking-[0.2em] uppercase" style={{ color: 'var(--text-muted)' }}>advanced</p>
+          <svg
+            width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"
+            strokeLinecap="round" strokeLinejoin="round"
+            style={{ color: 'var(--text-muted)', transform: advancedOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+          >
+            <polyline points="2,4 6,8 10,4" />
+          </svg>
+        </button>
+
+        {advancedOpen && (
+          <div className="px-4 pb-4 space-y-4">
+            {/* Model status */}
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[9px] font-bold tracking-widest uppercase mb-1" style={{ color: 'var(--text-muted)' }}>model</p>
+                <p className="text-xs font-medium" style={{ color: 'var(--text)' }}>
+                  {quota?.model ?? 'gemini-3.5-flash-lite'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {quota && (
+                  <div
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ background: quota.ok ? '#16a34a' : '#dc2626' }}
+                  />
+                )}
+                <span className="text-[9px] tracking-widest uppercase" style={{ color: 'var(--text-muted)' }}>
+                  {quotaLoading ? 'checking...' : quota ? (quota.ok ? 'active' : 'error') : '—'}
+                </span>
+              </div>
+            </div>
+
+            {/* Rate limit meters — shown when headers are available */}
+            {quota && !quota.error && (() => {
+              const rows: { label: string; remaining: string | null; limit: string | null; reset: string | null }[] = [
+                { label: 'requests / min', remaining: quota.rpmRemaining, limit: quota.rpmLimit, reset: quota.rpmReset },
+                { label: 'tokens / min',   remaining: quota.tpmRemaining, limit: quota.tpmLimit, reset: null },
+              ];
+              const hasAny = rows.some((r) => r.remaining !== null || r.limit !== null);
+
+              return hasAny ? (
+                <div className="space-y-3">
+                  {rows.map((row) => {
+                    if (row.remaining === null && row.limit === null) return null;
+                    const rem = row.remaining !== null ? parseInt(row.remaining, 10) : null;
+                    const lim = row.limit !== null ? parseInt(row.limit, 10) : null;
+                    const pct = rem !== null && lim !== null && lim > 0 ? Math.round((rem / lim) * 100) : null;
+                    return (
+                      <div key={row.label}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[9px] font-bold tracking-widest uppercase" style={{ color: 'var(--text-muted)' }}>
+                            {row.label}
+                          </span>
+                          <span className="text-[9px]" style={{ color: 'var(--text-muted)' }}>
+                            {rem !== null ? rem.toLocaleString() : '?'}{lim !== null ? ` / ${lim.toLocaleString()}` : ''}
+                          </span>
+                        </div>
+                        <div className="h-1 rounded-full overflow-hidden" style={{ background: 'var(--border)' }}>
+                          {pct !== null && (
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{
+                                width: `${pct}%`,
+                                background: pct > 50 ? '#16a34a' : pct > 20 ? '#d97706' : '#dc2626',
+                              }}
+                            />
+                          )}
+                        </div>
+                        {row.reset && (
+                          <p className="text-[8px] mt-1" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+                            resets {row.reset}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-[10px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                  Rate limit headers not returned by this API tier.
+                  View full quota in the{' '}
+                  <span className="underline underline-offset-2">Google AI Studio dashboard</span>.
+                </p>
+              );
+            })()}
+
+            {quota?.error && (
+              <p className="text-[10px] rounded-xl px-3 py-2" style={{ color: '#dc2626', background: 'rgba(220,38,38,0.08)' }}>
+                {quota.error}
+              </p>
+            )}
+
+            {/* Refresh + checked-at */}
+            <div className="flex items-center justify-between pt-1">
+              {quota?.checkedAt && (
+                <span className="text-[8px]" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>
+                  checked {new Date(quota.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
+              <button
+                onClick={fetchQuota}
+                disabled={quotaLoading}
+                className="text-[9px] font-bold tracking-widest uppercase px-3 py-1.5 rounded-full ml-auto active:scale-95 transition-all disabled:opacity-40"
+                style={{ border: '1px solid var(--border)', color: 'var(--text-muted)' }}
+              >
+                {quotaLoading ? 'refreshing...' : 'refresh'}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
