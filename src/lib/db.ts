@@ -68,6 +68,7 @@ async function getDb(): Promise<Client> {
       for (const sql of [
         `CREATE TABLE IF NOT EXISTS bites (
           id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL DEFAULT '',
           category TEXT NOT NULL,
           title TEXT NOT NULL,
           body TEXT NOT NULL,
@@ -95,30 +96,60 @@ async function getDb(): Promise<Client> {
           created_at INTEGER NOT NULL
         )`,
         `CREATE TABLE IF NOT EXISTS knowledge_levels (
-          category TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL DEFAULT '',
+          category TEXT NOT NULL,
           level INTEGER NOT NULL DEFAULT 0,
-          updated_at INTEGER NOT NULL
+          updated_at INTEGER NOT NULL,
+          PRIMARY KEY (user_id, category)
         )`,
         `CREATE TABLE IF NOT EXISTS assessments (
           id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL DEFAULT '',
           category TEXT NOT NULL,
           score INTEGER NOT NULL,
           total INTEGER NOT NULL,
           created_at INTEGER NOT NULL
         )`,
-        `CREATE INDEX IF NOT EXISTS idx_bites_category ON bites(category)`,
-        `CREATE INDEX IF NOT EXISTS idx_bites_saved ON bites(saved)`,
+        `CREATE INDEX IF NOT EXISTS idx_bites_user_category ON bites(user_id, category)`,
+        `CREATE INDEX IF NOT EXISTS idx_bites_user_saved ON bites(user_id, saved)`,
         `CREATE INDEX IF NOT EXISTS idx_bites_created ON bites(created_at DESC)`,
+        `CREATE INDEX IF NOT EXISTS idx_assessments_user ON assessments(user_id, category)`,
       ]) {
         await c.execute(sql);
       }
-      // column migrations
+
+      // Column migrations for existing installs
       for (const sql of [
         'ALTER TABLE bites ADD COLUMN source TEXT',
         'ALTER TABLE bites ADD COLUMN depth INTEGER NOT NULL DEFAULT 1',
+        'ALTER TABLE bites ADD COLUMN user_id TEXT NOT NULL DEFAULT \'\'',
+        'ALTER TABLE assessments ADD COLUMN user_id TEXT NOT NULL DEFAULT \'\'',
       ]) {
         try { await c.execute(sql); } catch { /* already exists */ }
       }
+
+      // Migrate knowledge_levels from single-column PK to composite (user_id, category)
+      try {
+        const info = await c.execute('PRAGMA table_info(knowledge_levels)');
+        const hasUserId = (info.rows as AnyRow[]).some((r) => r.name === 'user_id');
+        if (!hasUserId) {
+          await c.execute(`
+            CREATE TABLE IF NOT EXISTS knowledge_levels_new (
+              user_id TEXT NOT NULL DEFAULT '',
+              category TEXT NOT NULL,
+              level INTEGER NOT NULL DEFAULT 0,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY (user_id, category)
+            )
+          `);
+          await c.execute(`
+            INSERT OR IGNORE INTO knowledge_levels_new (user_id, category, level, updated_at)
+            SELECT '', category, level, updated_at FROM knowledge_levels
+          `);
+          await c.execute('DROP TABLE knowledge_levels');
+          await c.execute('ALTER TABLE knowledge_levels_new RENAME TO knowledge_levels');
+        }
+      } catch { /* migration already done */ }
     })();
   }
   await _ready;
@@ -141,15 +172,18 @@ function rowToBite(row: AnyRow): Bite {
   };
 }
 
-export async function insertBite(bite: Omit<Bite, 'id' | 'createdAt' | 'saved'>): Promise<Bite> {
+export async function insertBite(
+  bite: Omit<Bite, 'id' | 'createdAt' | 'saved'>,
+  userId = '',
+): Promise<Bite> {
   const c = await getDb();
   const id = randomUUID();
   const createdAt = Date.now();
   await c.execute({
-    sql: 'INSERT INTO bites (id, category, title, body, actionable, source, depth, created_at, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
-    args: [id, bite.category, bite.title, bite.body, bite.actionable, bite.source ?? null, bite.depth ?? 1, createdAt],
+    sql: 'INSERT INTO bites (id, user_id, category, title, body, actionable, source, depth, created_at, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+    args: [id, userId, bite.category, bite.title, bite.body, bite.actionable, bite.source ?? null, bite.depth ?? 1, createdAt],
   });
-  await adjustKnowledgeLevel(bite.category, 2);
+  await adjustKnowledgeLevel(bite.category, 2, userId);
   return { ...bite, id, createdAt, saved: false };
 }
 
@@ -160,61 +194,70 @@ export async function getBiteById(id: string): Promise<Bite | null> {
   return row ? rowToBite(row) : null;
 }
 
-export async function getSavedBites(): Promise<Bite[]> {
-  const c = await getDb();
-  const result = await c.execute('SELECT * FROM bites WHERE saved = 1 ORDER BY created_at DESC');
-  return (result.rows as AnyRow[]).map(rowToBite);
-}
-
-export async function getBitesByCategory(category: string, limit = 10): Promise<Bite[]> {
+export async function getSavedBites(userId = ''): Promise<Bite[]> {
   const c = await getDb();
   const result = await c.execute({
-    sql: 'SELECT * FROM bites WHERE category = ? ORDER BY created_at DESC LIMIT ?',
-    args: [category, limit],
+    sql: 'SELECT * FROM bites WHERE user_id = ? AND saved = 1 ORDER BY created_at DESC',
+    args: [userId],
   });
   return (result.rows as AnyRow[]).map(rowToBite);
 }
 
-export async function toggleSaved(id: string): Promise<boolean> {
+export async function getBitesByCategory(category: string, userId = '', limit = 10): Promise<Bite[]> {
+  const c = await getDb();
+  const result = await c.execute({
+    sql: 'SELECT * FROM bites WHERE user_id = ? AND category = ? ORDER BY created_at DESC LIMIT ?',
+    args: [userId, category, limit],
+  });
+  return (result.rows as AnyRow[]).map(rowToBite);
+}
+
+export async function toggleSaved(id: string, userId = ''): Promise<boolean> {
   const bite = await getBiteById(id);
   if (!bite) return false;
   const c = await getDb();
   const newVal = bite.saved ? 0 : 1;
-  await c.execute({ sql: 'UPDATE bites SET saved = ? WHERE id = ?', args: [newVal, id] });
+  await c.execute({ sql: 'UPDATE bites SET saved = ? WHERE id = ? AND user_id = ?', args: [newVal, id, userId] });
   return newVal === 1;
 }
 
 // ── Knowledge levels ─────────────────────────────────────────
 
-export async function getKnowledgeLevel(category: string): Promise<number> {
+export async function getKnowledgeLevel(category: string, userId = ''): Promise<number> {
   const c = await getDb();
-  const result = await c.execute({ sql: 'SELECT level FROM knowledge_levels WHERE category = ?', args: [category] });
+  const result = await c.execute({
+    sql: 'SELECT level FROM knowledge_levels WHERE user_id = ? AND category = ?',
+    args: [userId, category],
+  });
   const row = result.rows[0] as AnyRow | undefined;
   return Number(row?.level ?? 0);
 }
 
-export async function adjustKnowledgeLevel(category: string, delta: number): Promise<number> {
-  const current = await getKnowledgeLevel(category);
+export async function adjustKnowledgeLevel(category: string, delta: number, userId = ''): Promise<number> {
+  const current = await getKnowledgeLevel(category, userId);
   const next = Math.max(0, Math.min(100, current + delta));
   const c = await getDb();
   await c.execute({
-    sql: `INSERT INTO knowledge_levels (category, level, updated_at) VALUES (?, ?, ?)
-          ON CONFLICT(category) DO UPDATE SET level = excluded.level, updated_at = excluded.updated_at`,
-    args: [category, next, Date.now()],
+    sql: `INSERT INTO knowledge_levels (user_id, category, level, updated_at) VALUES (?, ?, ?, ?)
+          ON CONFLICT(user_id, category) DO UPDATE SET level = excluded.level, updated_at = excluded.updated_at`,
+    args: [userId, category, next, Date.now()],
   });
   return next;
 }
 
-export async function getDepthForCategory(category: string): Promise<1 | 2 | 3> {
-  const level = await getKnowledgeLevel(category);
+export async function getDepthForCategory(category: string, userId = ''): Promise<1 | 2 | 3> {
+  const level = await getKnowledgeLevel(category, userId);
   if (level >= 67) return 3;
   if (level >= 34) return 2;
   return 1;
 }
 
-export async function getAllKnowledgeLevels(): Promise<KnowledgeLevel[]> {
+export async function getAllKnowledgeLevels(userId = ''): Promise<KnowledgeLevel[]> {
   const c = await getDb();
-  const result = await c.execute('SELECT * FROM knowledge_levels');
+  const result = await c.execute({
+    sql: 'SELECT * FROM knowledge_levels WHERE user_id = ?',
+    args: [userId],
+  });
   return (result.rows as AnyRow[]).map((r) => ({
     category: r.category as string,
     level: Number(r.level),
@@ -222,11 +265,11 @@ export async function getAllKnowledgeLevels(): Promise<KnowledgeLevel[]> {
   }));
 }
 
-export async function getBiteStats(): Promise<{ total: number; saved: number }> {
+export async function getBiteStats(userId = ''): Promise<{ total: number; saved: number }> {
   const c = await getDb();
   const [t, s] = await Promise.all([
-    c.execute('SELECT COUNT(*) as c FROM bites'),
-    c.execute('SELECT COUNT(*) as c FROM bites WHERE saved = 1'),
+    c.execute({ sql: 'SELECT COUNT(*) as c FROM bites WHERE user_id = ?', args: [userId] }),
+    c.execute({ sql: 'SELECT COUNT(*) as c FROM bites WHERE user_id = ? AND saved = 1', args: [userId] }),
   ]);
   return {
     total: Number((t.rows[0] as AnyRow).c),
@@ -234,31 +277,36 @@ export async function getBiteStats(): Promise<{ total: number; saved: number }> 
   };
 }
 
-export async function getAssessmentCount(): Promise<number> {
+export async function getAssessmentCount(userId = ''): Promise<number> {
   const c = await getDb();
-  const result = await c.execute('SELECT COUNT(*) as c FROM assessments');
+  const result = await c.execute({
+    sql: 'SELECT COUNT(*) as c FROM assessments WHERE user_id = ?',
+    args: [userId],
+  });
   return Number((result.rows[0] as AnyRow).c);
 }
 
-export async function getBitesByMonth(): Promise<{ month: string; count: number }[]> {
+export async function getBitesByMonth(userId = ''): Promise<{ month: string; count: number }[]> {
   const c = await getDb();
-  const result = await c.execute(`
-    SELECT strftime('%Y-%m', datetime(created_at / 1000, 'unixepoch')) as month, COUNT(*) as count
-    FROM bites GROUP BY month ORDER BY month ASC
-  `);
+  const result = await c.execute({
+    sql: `SELECT strftime('%Y-%m', datetime(created_at / 1000, 'unixepoch')) as month, COUNT(*) as count
+          FROM bites WHERE user_id = ? GROUP BY month ORDER BY month ASC`,
+    args: [userId],
+  });
   return (result.rows as AnyRow[]).map((r) => ({
     month: r.month as string,
     count: Number(r.count),
   }));
 }
 
-export async function getAssessmentStats(): Promise<{ category: string; count: number; avgPct: number }[]> {
+export async function getAssessmentStats(userId = ''): Promise<{ category: string; count: number; avgPct: number }[]> {
   const c = await getDb();
-  const result = await c.execute(`
-    SELECT category, COUNT(*) as count,
-      AVG(CAST(score AS FLOAT) / total * 100) as avg_pct
-    FROM assessments GROUP BY category
-  `);
+  const result = await c.execute({
+    sql: `SELECT category, COUNT(*) as count,
+            AVG(CAST(score AS FLOAT) / total * 100) as avg_pct
+          FROM assessments WHERE user_id = ? GROUP BY category`,
+    args: [userId],
+  });
   return (result.rows as AnyRow[]).map((r) => ({
     category: r.category as string,
     count: Number(r.count),
@@ -268,16 +316,21 @@ export async function getAssessmentStats(): Promise<{ category: string; count: n
 
 // ── Assessments ──────────────────────────────────────────────
 
-export async function insertAssessment(category: string, score: number, total: number): Promise<Assessment> {
+export async function insertAssessment(
+  category: string,
+  score: number,
+  total: number,
+  userId = '',
+): Promise<Assessment> {
   const c = await getDb();
   const id = randomUUID();
   const createdAt = Date.now();
   await c.execute({
-    sql: 'INSERT INTO assessments (id, category, score, total, created_at) VALUES (?, ?, ?, ?, ?)',
-    args: [id, category, score, total, createdAt],
+    sql: 'INSERT INTO assessments (id, user_id, category, score, total, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    args: [id, userId, category, score, total, createdAt],
   });
   const delta = score * 10 - (total - score) * 3;
-  await adjustKnowledgeLevel(category, delta);
+  await adjustKnowledgeLevel(category, delta, userId);
   return { id, category, score, total, createdAt };
 }
 
