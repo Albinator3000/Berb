@@ -5,13 +5,13 @@ import { BottomNav } from '@/components/BottomNav';
 import { ThemeProvider } from '@/components/ThemeProvider';
 
 export const metadata: Metadata = {
-  title: 'Birb',
+  title: 'Berb',
   description: 'Daily knowledge bites from books, world events, art, and technology.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Birb',
+    title: 'Berb',
   },
   icons: {
     icon: '/icons/icon.svg',
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         {/* Prevent theme flash by reading localStorage before paint */}
-        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('birb-theme');if(t==='day'||t==='night')document.documentElement.setAttribute('data-theme',t)}catch{}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('berb-theme');if(t==='day'||t==='night')document.documentElement.setAttribute('data-theme',t)}catch{}` }} />
       </head>
       <body style={{ background: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen antialiased">
         <ClerkProvider>

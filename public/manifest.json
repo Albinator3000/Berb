@@ -1,6 +1,6 @@
 {
-  "name": "Birb",
-  "short_name": "Birb",
+  "name": "Berb",
+  "short_name": "Berb",
   "description": "Daily knowledge bites from books, world events, art, and technology.",
   "start_url": "/",
   "display": "standalone",

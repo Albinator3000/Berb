@@ -13,7 +13,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>('night');
 
   useEffect(() => {
-    const stored = localStorage.getItem('birb-theme') as Theme | null;
+    const stored = localStorage.getItem('berb-theme') as Theme | null;
     if (stored === 'day' || stored === 'night') {
       setTheme(stored);
       document.documentElement.setAttribute('data-theme', stored);
@@ -22,7 +22,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('birb-theme', theme);
+    localStorage.setItem('berb-theme', theme);
   }, [theme]);
 
   const toggle = () => setTheme((t) => (t === 'night' ? 'day' : 'night'));

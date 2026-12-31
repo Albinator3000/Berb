@@ -211,7 +211,7 @@ export default function SettingsPage() {
     const res = await fetch('/api/notify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'birb', body: 'Your daily knowledge bite is ready.', url: '/' }),
+      body: JSON.stringify({ title: 'berb', body: 'Your daily knowledge bite is ready.', url: '/' }),
     });
     if (res.ok) setNotification('Test notification sent.');
     else setNotification('Failed to send. Check server logs.');
@@ -457,7 +457,7 @@ export default function SettingsPage() {
       {/* About section */}
       <section className="rounded-2xl p-4 mb-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border)' }}>
         <SectionLabel>about</SectionLabel>
-        <p className="text-sm font-bold tracking-widest uppercase" style={{ color: 'var(--text)' }}>birb</p>
+        <p className="text-sm font-bold tracking-widest uppercase" style={{ color: 'var(--text)' }}>berb</p>
         <p className="text-[10px] mt-1 leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           Daily knowledge bites powered by a relentless passion for learning and winning.
         </p>
