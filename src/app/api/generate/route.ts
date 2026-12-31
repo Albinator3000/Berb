@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { insertBite, getRecentDepthForCategory } from '@/lib/db';
+import { insertBite, getDepthForCategory } from '@/lib/db';
 import { CATEGORIES } from '@/lib/categories';
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
       category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
     }
 
-    const depth = getRecentDepthForCategory(category) as 1 | 2 | 3;
+    const depth = getDepthForCategory(category);
     const prompt = buildPrompt(category, depth);
     const result = await model.generateContent([PERSONA, prompt]);
     const rawText = result.response.text().trim();

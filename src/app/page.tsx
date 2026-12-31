@@ -5,10 +5,13 @@ import { Kim } from '@/components/mascots/Kim';
 import { Reginald } from '@/components/mascots/Reginald';
 import { Mapple } from '@/components/mascots/Mapple';
 import { BiteCard, BiteCardSkeleton, BiteData } from '@/components/BiteCard';
+import { WordOfDay } from '@/components/WordOfDay';
+import { QuizCard, QuizCardSkeleton, QuizQuestion } from '@/components/QuizCard';
 import { CATEGORIES, randomCategory } from '@/lib/categories';
 import { useTheme } from '@/components/ThemeProvider';
 
 const MASCOTS = [Kim, Reginald, Mapple] as const;
+const QUIZ_EVERY = 5; // trigger quiz after this many new bites
 
 function formatClock(date: Date): string {
   const h = date.getHours() % 12 || 12;
@@ -34,24 +37,18 @@ function formatDuration(ms: number): string {
   return `${s}s`;
 }
 
-// Sun icon for day mode toggle
 function SunIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="5"/>
-      <line x1="12" y1="1" x2="12" y2="3"/>
-      <line x1="12" y1="21" x2="12" y2="23"/>
-      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-      <line x1="1" y1="12" x2="3" y2="12"/>
-      <line x1="21" y1="12" x2="23" y2="12"/>
-      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+      <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
     </svg>
   );
 }
 
-// Moon icon for night mode toggle
 function MoonIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -60,12 +57,21 @@ function MoonIcon() {
   );
 }
 
+type QuizState =
+  | { status: 'idle' }
+  | { status: 'loading'; category: string }
+  | { status: 'active'; category: string; questions: QuizQuestion[] }
+  | { status: 'submitting' };
+
 export default function HomePage() {
   const { theme, toggle } = useTheme();
   const [bites, setBites] = useState<BiteData[]>([]);
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [animClass, setAnimClass] = useState('animate-fade-in');
+  const [newBiteCount, setNewBiteCount] = useState(0);
+  const [quiz, setQuiz] = useState<QuizState>({ status: 'idle' });
+  const lastCategory = useRef<string>(CATEGORIES[0]);
 
   const sessionStart = useRef(new Date());
   const [now, setNow] = useState(new Date());
@@ -75,14 +81,48 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, []);
 
-  // Mascot rotates each time a new bite is added
   const mascotIndex = bites.length % 3;
   const Mascot = MASCOTS[mascotIndex];
+  const isDay = theme === 'day';
+  const mutedStyle = { color: 'var(--text-muted)' };
+
+  const triggerQuiz = useCallback(async (category: string) => {
+    setQuiz({ status: 'loading', category });
+    try {
+      const res = await fetch('/api/quiz/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category }),
+      });
+      const data = await res.json();
+      if (data.questions) {
+        setQuiz({ status: 'active', category, questions: data.questions });
+      } else {
+        setQuiz({ status: 'idle' });
+      }
+    } catch {
+      setQuiz({ status: 'idle' });
+    }
+  }, []);
+
+  const handleQuizComplete = async (score: number, total: number) => {
+    const category = quiz.status === 'active' ? quiz.category : lastCategory.current;
+    setQuiz({ status: 'submitting' });
+    try {
+      await fetch('/api/quiz/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, score, total }),
+      });
+    } catch { /* non-critical */ }
+    setQuiz({ status: 'idle' });
+  };
 
   const generateBite = useCallback(async (category?: string) => {
     setLoading(true);
     try {
       const cat = category ?? randomCategory();
+      lastCategory.current = cat;
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -103,22 +143,37 @@ export default function HomePage() {
       if (bite) {
         setBites([bite]);
         setIndex(0);
+        setNewBiteCount(1);
       }
     });
   }, [generateBite]);
 
+  const addBite = async (category?: string) => {
+    const bite = await generateBite(category);
+    if (!bite) return;
+
+    setBites((prev) => [...prev, bite]);
+    const nextIndex = bites.length; // will be the new last
+    setIndex(nextIndex);
+    setAnimClass('card-enter-left');
+
+    const nextCount = newBiteCount + 1;
+    setNewBiteCount(nextCount);
+
+    // every QUIZ_EVERY new bites → trigger quiz
+    if (nextCount % QUIZ_EVERY === 0) {
+      await triggerQuiz(bite.category);
+    }
+  };
+
   const handleSwipeLeft = async () => {
+    if (quiz.status !== 'idle') return;
     if (index < bites.length - 1) {
       setAnimClass('card-enter-left');
       setIndex((i) => i + 1);
     } else {
       setAnimClass('');
-      const bite = await generateBite(CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)]);
-      if (bite) {
-        setBites((prev) => [...prev, bite]);
-        setIndex((i) => i + 1);
-        setAnimClass('card-enter-left');
-      }
+      await addBite(CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)]);
     }
   };
 
@@ -131,27 +186,20 @@ export default function HomePage() {
 
   const currentBite = bites[index];
   const sessionMs = now.getTime() - sessionStart.current.getTime();
-
-  const isDay = theme === 'day';
-  const mutedStyle = { color: 'var(--text-muted)' };
+  const isQuizActive = quiz.status === 'loading' || quiz.status === 'active' || quiz.status === 'submitting';
 
   return (
     <div className="flex flex-col min-h-screen px-4 pt-8" style={{ color: 'var(--text)' }}>
 
       {/* ── Header ───────────────────────────────── */}
       <div className="flex items-start justify-between mb-5">
-
-        {/* Left: app name + date/time block */}
         <div>
           <h1 className="text-lg font-bold tracking-widest uppercase mb-1" style={{ letterSpacing: '0.18em' }}>
             birb
           </h1>
-
           <p className="text-[11px] font-medium tracking-widest uppercase mb-2 time-display" style={mutedStyle}>
             {formatDate(now)}
           </p>
-
-          {/* IN time : OUT time */}
           <div className="flex items-baseline gap-2 time-display">
             <span className="text-[9px] font-bold tracking-widest uppercase" style={mutedStyle}>in</span>
             <span className="text-sm font-medium tabular-nums" style={{ color: 'var(--text)' }}>
@@ -163,21 +211,14 @@ export default function HomePage() {
             </span>
             <span className="text-[9px] font-bold tracking-widest uppercase" style={mutedStyle}>out</span>
           </div>
-
-          {/* Session counter */}
           <p className="text-[10px] mt-1 time-display" style={mutedStyle}>
             {formatDuration(sessionMs)} on birb
           </p>
         </div>
-
-        {/* Right: day/night toggle */}
         <button
           onClick={toggle}
           className="p-2 rounded-full transition-all duration-200 active:scale-90"
-          style={{
-            background: 'var(--border)',
-            color: 'var(--text-muted)',
-          }}
+          style={{ background: 'var(--border)', color: 'var(--text-muted)' }}
           aria-label={isDay ? 'Switch to night mode' : 'Switch to day mode'}
         >
           {isDay ? <MoonIcon /> : <SunIcon />}
@@ -185,13 +226,26 @@ export default function HomePage() {
       </div>
 
       {/* ── Mascot ───────────────────────────────── */}
-      <div className="flex justify-center mb-5">
-        <Mascot size={110} />
+      <div className="flex justify-center mb-4">
+        <Mascot size={100} />
       </div>
 
-      {/* ── Bite card ────────────────────────────── */}
+      {/* ── Word of the Day ───────────────────────── */}
+      <WordOfDay />
+
+      {/* ── Main card area ───────────────────────── */}
       <div className="flex-1">
-        {loading ? (
+        {isQuizActive ? (
+          quiz.status === 'loading' || quiz.status === 'submitting' ? (
+            <QuizCardSkeleton />
+          ) : quiz.status === 'active' ? (
+            <QuizCard
+              category={quiz.category}
+              questions={quiz.questions}
+              onComplete={handleQuizComplete}
+            />
+          ) : null
+        ) : loading ? (
           <BiteCardSkeleton />
         ) : currentBite ? (
           <BiteCard
@@ -210,7 +264,7 @@ export default function HomePage() {
       </div>
 
       {/* ── Nav dots ─────────────────────────────── */}
-      {bites.length > 1 && (
+      {!isQuizActive && bites.length > 1 && (
         <div className="flex justify-center gap-1.5 py-4">
           {bites.slice(Math.max(0, index - 3), index + 4).map((_, i) => {
             const actualIndex = Math.max(0, index - 3) + i;
@@ -230,28 +284,21 @@ export default function HomePage() {
       )}
 
       {/* ── Next bite button ─────────────────────── */}
-      <div className="flex justify-center pb-4">
-        <button
-          onClick={() => {
-            setAnimClass('');
-            generateBite().then((bite) => {
-              if (bite) {
-                setBites((prev) => [...prev, bite]);
-                setIndex((i) => i + 1);
-                setAnimClass('animate-fade-in');
-              }
-            });
-          }}
-          disabled={loading}
-          className="text-xs transition-colors px-5 py-2 rounded-full active:scale-95 disabled:opacity-30"
-          style={{
-            color: 'var(--text-muted)',
-            border: '1px solid var(--border)',
-          }}
-        >
-          {loading ? 'loading...' : '↻ next bite'}
-        </button>
-      </div>
+      {!isQuizActive && (
+        <div className="flex justify-center pb-4">
+          <button
+            onClick={() => {
+              setAnimClass('');
+              addBite();
+            }}
+            disabled={loading}
+            className="text-xs transition-colors px-5 py-2 rounded-full active:scale-95 disabled:opacity-30"
+            style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}
+          >
+            {loading ? 'loading...' : '↻ next bite'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
