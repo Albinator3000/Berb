@@ -17,7 +17,8 @@ export function WordOfDay() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/word-of-day')
+    const localDate = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local timezone
+    fetch(`/api/word-of-day?date=${localDate}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.word) setWord(data as WordData);

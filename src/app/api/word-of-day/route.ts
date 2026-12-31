@@ -20,9 +20,12 @@ Return ONLY valid JSON (no markdown fences):
   "example": string (one natural example sentence using the word in context)
 }`;
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const existing = await getWordOfDay();
+    // Use client-supplied local date so word flips at local midnight, not UTC
+    const url = new URL(request.url);
+    const clientDate = url.searchParams.get('date');
+    const existing = await getWordOfDay(clientDate ?? undefined);
     if (existing) return NextResponse.json(existing);
 
     const result = await model.generateContent(PROMPT);
@@ -40,7 +43,7 @@ export async function GET() {
       example: string;
     };
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = clientDate ?? new Date().toISOString().slice(0, 10);
     const word = await insertWordOfDay({
       date: today,
       word: data.word,
