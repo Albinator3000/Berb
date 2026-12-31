@@ -66,6 +66,8 @@ export default function HomePage() {
   const [animClass, setAnimClass] = useState('animate-fade-in');
   const [newBiteCount, setNewBiteCount] = useState(0);
   const [quiz, setQuiz] = useState<QuizState>({ status: 'idle' });
+  const [focusMode, setFocusMode] = useState<'more' | 'less' | null>(null);
+  const [focusTopic, setFocusTopic] = useState<string | null>(null);
   const lastCategory = useRef<string>(CATEGORIES[0]);
 
   const sessionStart = useRef(new Date());
@@ -113,7 +115,7 @@ export default function HomePage() {
     setQuiz({ status: 'idle' });
   };
 
-  const generateBite = useCallback(async (category?: string) => {
+  const generateBite = useCallback(async (category?: string, focus?: string | null) => {
     setLoading(true);
     try {
       const cat = category ?? randomCategory();
@@ -121,7 +123,7 @@ export default function HomePage() {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category: cat }),
+        body: JSON.stringify({ category: cat, focusTopic: focus ?? undefined }),
       });
       if (!res.ok) throw new Error('Failed to generate');
       const bite: BiteData = await res.json();
@@ -143,8 +145,9 @@ export default function HomePage() {
     });
   }, [generateBite]);
 
-  const addBite = async (category?: string) => {
-    const bite = await generateBite(category);
+  const addBite = async (category?: string, overrideFocus?: string | null) => {
+    const focus = overrideFocus !== undefined ? overrideFocus : focusTopic;
+    const bite = await generateBite(category, focus);
     if (!bite) return;
 
     setBites((prev) => [...prev, bite]);
@@ -280,16 +283,77 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* ── Next bite button ─────────────────────── */}
+      {/* ── Action row: focus buttons + next bite ── */}
       {!isQuizActive && (
-        <div className="flex justify-center pb-4">
+        <div className="flex items-center justify-between pb-4 px-1 gap-3">
+          {/* Focus mode buttons */}
+          <div className="flex gap-2">
+            <button
+              onClick={() => {
+                setFocusMode('less');
+                setFocusTopic(null);
+                setAnimClass('');
+                addBite(undefined, null);
+              }}
+              disabled={loading}
+              className="w-8 h-8 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 disabled:opacity-30 flex items-center justify-center"
+              style={focusMode === 'less' ? {
+                background: 'rgba(220,38,38,0.18)',
+                border: '1px solid rgba(220,38,38,0.5)',
+                color: '#ef4444',
+              } : {
+                background: 'transparent',
+                border: '1px solid var(--border)',
+                color: 'var(--text)',
+              }}
+              aria-label="Less of this topic"
+            >
+              −
+            </button>
+            <button
+              onClick={() => {
+                const topic = currentBite?.title ?? null;
+                setFocusMode('more');
+                setFocusTopic(topic);
+                setAnimClass('');
+                addBite(currentBite?.category, topic);
+              }}
+              disabled={loading || !currentBite}
+              className="w-8 h-8 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 disabled:opacity-30 flex items-center justify-center"
+              style={focusMode === 'more' ? {
+                background: 'rgba(22,163,74,0.18)',
+                border: '1px solid rgba(22,163,74,0.5)',
+                color: '#16a34a',
+              } : {
+                background: 'transparent',
+                border: '1px solid var(--border)',
+                color: 'var(--text)',
+              }}
+              aria-label="More of this topic"
+            >
+              +
+            </button>
+          </div>
+
+          {/* Focus label when active */}
+          {focusMode === 'more' && focusTopic && (
+            <span
+              className="text-[9px] font-medium tracking-wide truncate flex-1 text-center"
+              style={{ color: '#16a34a', opacity: 0.8 }}
+            >
+              {focusTopic}
+            </span>
+          )}
+          {focusMode !== 'more' && <span className="flex-1" />}
+
+          {/* Next bite */}
           <button
             onClick={() => {
               setAnimClass('');
               addBite();
             }}
             disabled={loading}
-            className="text-xs transition-colors px-5 py-2 rounded-full active:scale-95 disabled:opacity-30"
+            className="text-xs transition-colors px-4 py-2 rounded-full active:scale-95 disabled:opacity-30"
             style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}
           >
             {loading ? 'loading...' : '↻ next bite'}

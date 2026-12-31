@@ -28,12 +28,15 @@ const BOOK_GENRES = [
   'mathematics and logic',
 ];
 
-function buildPrompt(category: string, depth: 1 | 2 | 3): string {
+function buildPrompt(category: string, depth: 1 | 2 | 3, focusTopic?: string): string {
   const depthGuide = DEPTH_GUIDE[depth];
+  const focusPrefix = focusTopic
+    ? `The user found the previous bite on "${focusTopic}" compelling and wants to go deeper. Explore this topic from a different angle, reveal a surprising adjacent fact, or go one level further — but stay squarely in this subject area.\n\n`
+    : '';
 
   if (category === 'books') {
     const genre = BOOK_GENRES[Math.floor(Math.random() * BOOK_GENRES.length)];
-    return `Pick a specific, real non-fiction book in the genre of "${genre}". Choose something important, surprising, or underrated — not just the most obvious bestseller. Then extract the single most surprising, non-obvious insight from it.
+    return `${focusPrefix}Pick a specific, real non-fiction book in the genre of "${genre}". Choose something important, surprising, or underrated — not just the most obvious bestseller. Then extract the single most surprising, non-obvious insight from it.
 
 ${depthGuide}
 
@@ -58,7 +61,7 @@ Return ONLY valid JSON (no markdown fences):
 
   const catPrompt = categoryPrompts[category] ?? categoryPrompts.technology;
 
-  return `${catPrompt}
+  return `${focusPrefix}${catPrompt}
 
 ${depthGuide}
 
@@ -75,14 +78,14 @@ Return ONLY valid JSON (no markdown fences):
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    let { category } = body as { category?: string };
+    let { category, focusTopic } = body as { category?: string; focusTopic?: string };
 
     if (!category || !CATEGORIES.includes(category as (typeof CATEGORIES)[number])) {
       category = CATEGORIES[Math.floor(Math.random() * CATEGORIES.length)];
     }
 
     const depth = getDepthForCategory(category);
-    const prompt = buildPrompt(category, depth);
+    const prompt = buildPrompt(category, depth, focusTopic);
     const result = await model.generateContent([PERSONA, prompt]);
     const rawText = result.response.text().trim();
 
