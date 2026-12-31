@@ -4,7 +4,7 @@ import { insertBite, getRecentDepthForCategory } from '@/lib/db';
 import { CATEGORIES } from '@/lib/categories';
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
 
 const PERSONA = `You are generating daily knowledge bites for Albert — a lifelong learner, semi-pro soccer player, DJ/music producer, and poker player. He reads widely, moves fast, and hates surface-level takes. He wants to feel genuinely smarter after each bite. Be specific, surprising, and never generic.`;
 
@@ -14,56 +14,30 @@ const DEPTH_GUIDE: Record<1 | 2 | 3, string> = {
   3: 'Depth 3: Expert-level — a specific detail, edge case, or synthesis across domains. Assume Albert knows the fundamentals cold.',
 };
 
-// Subjects to cycle through for book discovery
-const BOOK_SUBJECTS = [
-  'self-help',
-  'psychology',
-  'business',
-  'philosophy',
-  'science',
-  'economics',
-  'history',
-  'biography',
-  'productivity',
-  'decision-making',
+// Genre variety hint passed to Gemini so it rotates across non-fiction domains
+const BOOK_GENRES = [
+  'psychology and human behavior',
+  'business strategy and entrepreneurship',
+  'philosophy and ethics',
+  'science and physics',
+  'economics and decision-making',
+  'history and politics',
+  'biology and evolution',
+  'productivity and systems thinking',
+  'sociology and culture',
+  'mathematics and logic',
 ];
 
-async function fetchRandomBook(): Promise<{ title: string; author: string; description: string } | null> {
-  const subject = BOOK_SUBJECTS[Math.floor(Math.random() * BOOK_SUBJECTS.length)];
-  const startIndex = Math.floor(Math.random() * 40); // vary results
-  const url = `https://www.googleapis.com/books/v1/volumes?q=subject:${subject}&printType=books&langRestrict=en&maxResults=20&startIndex=${startIndex}&key=${process.env.GOOGLE_API_KEY}`;
-
-  const res = await fetch(url);
-  if (!res.ok) return null;
-
-  const data = await res.json() as {
-    items?: { volumeInfo: { title?: string; authors?: string[]; description?: string } }[]
-  };
-
-  const withDesc = (data.items ?? []).filter(
-    (item) => item.volumeInfo.description && item.volumeInfo.description.length > 100
-  );
-  if (withDesc.length === 0) return null;
-
-  const pick = withDesc[Math.floor(Math.random() * withDesc.length)];
-  return {
-    title: pick.volumeInfo.title ?? 'Unknown',
-    author: (pick.volumeInfo.authors ?? ['Unknown Author'])[0],
-    description: pick.volumeInfo.description!.slice(0, 800),
-  };
-}
-
-function buildPrompt(category: string, depth: 1 | 2 | 3, bookContext?: { title: string; author: string; description: string }): string {
+function buildPrompt(category: string, depth: 1 | 2 | 3): string {
   const depthGuide = DEPTH_GUIDE[depth];
 
-  if (category === 'books' && bookContext) {
-    return `You have this book:
-Title: "${bookContext.title}" by ${bookContext.author}
-Description: ${bookContext.description}
+  if (category === 'books') {
+    const genre = BOOK_GENRES[Math.floor(Math.random() * BOOK_GENRES.length)];
+    return `Pick a specific, real non-fiction book in the genre of "${genre}". Choose something important, surprising, or underrated — not just the most obvious bestseller. Then extract the single most surprising, non-obvious insight from it.
 
 ${depthGuide}
 
-Pick the single most surprising, non-obvious insight a reader would get from this book. Make it feel essential — something Albert would want to tell someone at dinner tonight.
+Make it feel essential — something Albert would want to tell someone at dinner tonight.
 
 Return ONLY valid JSON (no markdown fences):
 {
@@ -71,7 +45,7 @@ Return ONLY valid JSON (no markdown fences):
   "body": string (2-3 sentences max — surprising, concrete, memorable),
   "category": "books",
   "actionable": string (one specific thing to do or try in under 10 minutes),
-  "source": "${bookContext.title} by ${bookContext.author}",
+  "source": string (exact format: "Book Title by Author Name"),
   "depth": ${depth}
 }`;
   }
@@ -108,14 +82,7 @@ export async function POST(request: Request) {
     }
 
     const depth = getRecentDepthForCategory(category) as 1 | 2 | 3;
-
-    // For books category, fetch a real book first
-    let bookContext: { title: string; author: string; description: string } | undefined;
-    if (category === 'books') {
-      bookContext = (await fetchRandomBook()) ?? undefined;
-    }
-
-    const prompt = buildPrompt(category, depth, bookContext);
+    const prompt = buildPrompt(category, depth);
     const result = await model.generateContent([PERSONA, prompt]);
     const rawText = result.response.text().trim();
 
