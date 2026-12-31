@@ -9,6 +9,8 @@ export interface BiteData {
   title: string;
   body: string;
   actionable: string;
+  source?: string | null;
+  depth?: 1 | 2 | 3;
   saved?: boolean;
 }
 
@@ -91,6 +93,9 @@ export function BiteCard({
         >
           <span>{meta.emoji}</span>
           <span>{meta.label}</span>
+          {bite.depth && bite.depth > 1 && (
+            <span style={{ opacity: 0.7 }}>{'·'.repeat(bite.depth - 1)}</span>
+          )}
         </span>
 
         <button
@@ -119,7 +124,12 @@ export function BiteCard({
       <h2 className="text-xl font-bold text-white mb-3 leading-tight">{bite.title}</h2>
 
       {/* Body */}
-      <p className="text-sm text-[#aaa] leading-relaxed mb-5">{bite.body}</p>
+      <p className="text-sm text-[#aaa] leading-relaxed mb-3">{bite.body}</p>
+
+      {/* Source attribution (books category) */}
+      {bite.source && (
+        <p className="text-xs text-[#555] italic mb-4">— {bite.source}</p>
+      )}
 
       {/* Actionable tip */}
       <div
