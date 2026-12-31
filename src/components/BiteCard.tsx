@@ -76,8 +76,8 @@ export function BiteCard({
 
   return (
     <div
-      className={`relative bg-[#1a1a1a] rounded-2xl p-5 shadow-2xl cursor-grab active:cursor-grabbing select-none ${animationClass}`}
-      style={{ border: `1px solid ${meta.color}22` }}
+      className={`relative rounded-2xl p-5 shadow-xl cursor-grab active:cursor-grabbing select-none ${animationClass}`}
+      style={{ background: 'var(--bg-card)', border: `1px solid var(--border-card)` }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onKeyDown={handleKeyDown}
@@ -88,13 +88,12 @@ export function BiteCard({
       {/* Top row: category pill + bookmark */}
       <div className="flex items-center justify-between mb-4">
         <span
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wide"
-          style={{ background: `${meta.color}22`, color: meta.color, border: `1px solid ${meta.color}44` }}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-widest uppercase"
+          style={{ background: `${meta.color}18`, color: meta.color, border: `1px solid ${meta.color}33` }}
         >
-          <span>{meta.emoji}</span>
           <span>{meta.label}</span>
           {bite.depth && bite.depth > 1 && (
-            <span style={{ opacity: 0.7 }}>{'·'.repeat(bite.depth - 1)}</span>
+            <span style={{ opacity: 0.6 }}>{'·'.repeat(bite.depth - 1)}</span>
           )}
         </span>
 
@@ -121,14 +120,14 @@ export function BiteCard({
       </div>
 
       {/* Title */}
-      <h2 className="text-xl font-bold text-white mb-3 leading-tight">{bite.title}</h2>
+      <h2 className="text-xl font-bold mb-3 leading-tight" style={{ color: 'var(--text)' }}>{bite.title}</h2>
 
       {/* Body */}
-      <p className="text-sm text-[#aaa] leading-relaxed mb-3">{bite.body}</p>
+      <p className="text-sm leading-relaxed mb-3" style={{ color: 'var(--text-muted)' }}>{bite.body}</p>
 
       {/* Source attribution (books category) */}
       {bite.source && (
-        <p className="text-xs text-[#555] italic mb-4">— {bite.source}</p>
+        <p className="text-xs italic mb-4" style={{ color: 'var(--text-muted)', opacity: 0.7 }}>— {bite.source}</p>
       )}
 
       {/* Actionable tip */}
@@ -136,16 +135,16 @@ export function BiteCard({
         className="rounded-xl p-3.5"
         style={{ background: `${meta.color}14`, borderLeft: `3px solid ${meta.color}` }}
       >
-        <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: meta.color }}>
+        <p className="text-xs font-bold uppercase tracking-widest mb-1" style={{ color: meta.color }}>
           Try today
         </p>
-        <p className="text-sm text-[#ccc] leading-relaxed">{bite.actionable}</p>
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>{bite.actionable}</p>
       </div>
 
-      {/* Swipe hint (shown only on first render) */}
+      {/* Swipe hint */}
       {(onSwipeLeft || onSwipeRight) && (
         <div className="flex items-center justify-center gap-2 mt-4">
-          <span className="text-xs text-[#444]">← swipe for more →</span>
+          <span className="text-xs" style={{ color: 'var(--text-muted)', opacity: 0.5 }}>← swipe for more →</span>
         </div>
       )}
     </div>
@@ -154,20 +153,20 @@ export function BiteCard({
 
 export function BiteCardSkeleton() {
   return (
-    <div className="bg-[#1a1a1a] rounded-2xl p-5 shadow-2xl border border-white/5 bite-loading">
+    <div className="rounded-2xl p-5 shadow-xl bite-loading" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-card)' }}>
       <div className="flex items-center justify-between mb-4">
-        <div className="h-6 w-28 rounded-full bg-[#2a2a2a]" />
-        <div className="h-8 w-8 rounded-xl bg-[#2a2a2a]" />
+        <div className="h-6 w-28 rounded-full" style={{ background: 'var(--bg-skel)' }} />
+        <div className="h-8 w-8 rounded-xl" style={{ background: 'var(--bg-skel)' }} />
       </div>
-      <div className="h-7 w-3/4 rounded-lg bg-[#2a2a2a] mb-3" />
+      <div className="h-7 w-3/4 rounded-lg mb-3" style={{ background: 'var(--bg-skel)' }} />
       <div className="space-y-2 mb-5">
-        <div className="h-4 w-full rounded bg-[#2a2a2a]" />
-        <div className="h-4 w-5/6 rounded bg-[#2a2a2a]" />
-        <div className="h-4 w-4/6 rounded bg-[#2a2a2a]" />
+        <div className="h-4 w-full rounded" style={{ background: 'var(--bg-skel)' }} />
+        <div className="h-4 w-5/6 rounded" style={{ background: 'var(--bg-skel)' }} />
+        <div className="h-4 w-4/6 rounded" style={{ background: 'var(--bg-skel)' }} />
       </div>
-      <div className="rounded-xl p-3.5 bg-[#222]">
-        <div className="h-3 w-16 rounded bg-[#2a2a2a] mb-2" />
-        <div className="h-4 w-full rounded bg-[#2a2a2a]" />
+      <div className="rounded-xl p-3.5" style={{ background: 'var(--bg-skel)' }}>
+        <div className="h-3 w-16 rounded mb-2" style={{ background: 'var(--border)' }} />
+        <div className="h-4 w-full rounded" style={{ background: 'var(--border)' }} />
       </div>
     </div>
   );

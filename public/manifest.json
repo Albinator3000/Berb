@@ -1,7 +1,7 @@
 {
-  "name": "Berd",
-  "short_name": "Berd",
-  "description": "Personalized daily knowledge bites",
+  "name": "Birb",
+  "short_name": "Birb",
+  "description": "Daily knowledge bites from books, world events, art, and technology.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -28,11 +28,6 @@
   ],
   "screenshots": [],
   "shortcuts": [
-    {
-      "name": "Explore",
-      "url": "/explore",
-      "description": "Browse knowledge by category"
-    },
     {
       "name": "Saved",
       "url": "/saved",
