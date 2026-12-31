@@ -1,64 +1,40 @@
 export const CATEGORIES = [
-  'culture',
-  'social-wit',
-  'soccer',
-  'music-production',
-  'poker',
-  'music',
-  'tech-tools',
+  'books',
+  'world',
+  'art-culture',
+  'technology',
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 
 export const CATEGORY_META: Record<Category, { label: string; color: string; bg: string; emoji: string; desc: string }> = {
-  culture: {
-    label: 'Culture',
-    color: '#7c3aed',
-    bg: 'bg-violet-600',
-    emoji: '🌍',
-    desc: 'Expanding perspectives',
-  },
-  'social-wit': {
-    label: 'Social Wit',
+  books: {
+    label: 'Books',
     color: '#d97706',
     bg: 'bg-amber-600',
-    emoji: '🎭',
-    desc: 'Clever social responses',
+    emoji: '📖',
+    desc: 'Insights from great books',
   },
-  soccer: {
-    label: 'Soccer',
+  world: {
+    label: 'World',
     color: '#059669',
     bg: 'bg-emerald-600',
-    emoji: '⚽',
-    desc: 'Semi-pro sports & investing',
+    emoji: '🌍',
+    desc: 'News & current events',
   },
-  'music-production': {
-    label: 'Music Production',
-    color: '#0284c7',
-    bg: 'bg-sky-600',
-    emoji: '🎧',
-    desc: 'DJing & production tips',
-  },
-  poker: {
-    label: 'Poker',
-    color: '#dc2626',
-    bg: 'bg-red-600',
-    emoji: '♠️',
-    desc: 'Strategy & mindset',
-  },
-  music: {
-    label: 'Music',
+  'art-culture': {
+    label: 'Art & Culture',
     color: '#db2777',
     bg: 'bg-pink-600',
-    emoji: '🎵',
-    desc: 'Ear training & discovery',
+    emoji: '🎨',
+    desc: 'Art, film, music, design',
   },
-  'tech-tools': {
-    label: 'Tech Tools',
-    color: '#0891b2',
-    bg: 'bg-cyan-600',
-    emoji: '🛠️',
-    desc: 'AI, emerging tech & life ops',
+  technology: {
+    label: 'Technology',
+    color: '#0284c7',
+    bg: 'bg-sky-600',
+    emoji: '⚡',
+    desc: 'AI, tech & innovation',
   },
 };
 

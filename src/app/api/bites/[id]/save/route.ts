@@ -6,7 +6,7 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const saved = toggleSaved(params.id);
+    const saved = await toggleSaved(params.id);
     return NextResponse.json({ id: params.id, saved });
   } catch (err) {
     console.error('[/api/bites/[id]/save]', err);

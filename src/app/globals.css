@@ -1,49 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-base: #0f0f0f;
-  --bg-card: #1a1a1a;
-  --bg-elevated: #242424;
+/* ── Theme tokens ───────────────────────────────────── */
+:root, [data-theme="night"] {
+  --bg:          #0e0d0c;
+  --bg-card:     #1c1917;
+  --bg-nav:      rgba(14, 13, 12, 0.92);
+  --bg-skel:     #2c2927;
+  --text:        #fafaf9;
+  --text-muted:  #a8a29e;
+  --border:      rgba(255, 255, 255, 0.06);
+  --border-card: rgba(255, 255, 255, 0.05);
+  --nav-active:  #fafaf9;
+  --nav-idle:    #57534e;
 }
 
+[data-theme="day"] {
+  --bg:          #f5f5f4;
+  --bg-card:     #ffffff;
+  --bg-nav:      rgba(245, 245, 244, 0.95);
+  --bg-skel:     #e7e5e4;
+  --text:        #1c1917;
+  --text-muted:  #57534e;
+  --border:      rgba(0, 0, 0, 0.07);
+  --border-card: rgba(0, 0, 0, 0.06);
+  --nav-active:  #1c1917;
+  --nav-idle:    #a8a29e;
+}
+
+/* ── Base ───────────────────────────────────────────── */
 html, body {
-  background-color: #0f0f0f;
-  color: #f5f5f5;
+  background-color: var(--bg);
+  color: var(--text);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-* {
-  box-sizing: border-box;
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+::-webkit-scrollbar { width: 2px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+/* ── Slashed-zero time display ──────────────────────── */
+.time-display {
+  font-family: 'JetBrains Mono', monospace;
+  font-feature-settings: "zero" 1;
+  font-variant-numeric: slashed-zero tabular-nums;
 }
 
-/* Smooth scrolling */
-html {
-  scroll-behavior: smooth;
-}
-
-/* Hide scrollbar but keep functionality */
-::-webkit-scrollbar {
-  width: 2px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 2px;
-}
-
-/* Mascot animations */
+/* ── Mascot animations ──────────────────────────────── */
 .kim-float {
   animation: kim-float 3s ease-in-out infinite;
-}
-
-.kim-eyes {
-  animation: kim-blink 5s ease-in-out infinite;
-  transform-origin: center;
 }
 
 .reginald-wobble {
@@ -59,37 +73,21 @@ html {
 
 @keyframes kim-float {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-
-@keyframes kim-blink {
-  0%, 88%, 100% { transform: scaleY(1); }
-  92% { transform: scaleY(0.08); }
+  50%       { transform: translateY(-8px); }
 }
 
 @keyframes reginald-wobble {
   0%, 100% { transform: rotate(-10deg); }
-  50% { transform: rotate(10deg); }
+  50%      { transform: rotate(10deg); }
 }
 
 @keyframes mapple-bounce {
   0%, 100% { transform: translateY(0px) scaleY(1); }
-  40% { transform: translateY(-14px) scaleY(1.06); }
-  65% { transform: translateY(-5px) scaleY(0.97); }
+  40%      { transform: translateY(-14px) scaleY(1.06); }
+  65%      { transform: translateY(-5px) scaleY(0.97); }
 }
 
-@keyframes wing-flap {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-12deg); }
-}
-
-/* Swipe card animation */
-.card-swipe-left {
-  animation: swipe-left 0.3s ease-in forwards;
-}
-.card-swipe-right {
-  animation: swipe-right 0.3s ease-in forwards;
-}
+/* ── Card animations ────────────────────────────────── */
 .card-enter-left {
   animation: enter-left 0.35s ease-out forwards;
 }
@@ -97,31 +95,39 @@ html {
   animation: enter-right 0.35s ease-out forwards;
 }
 
-@keyframes swipe-left {
-  to { transform: translateX(-110%) rotate(-8deg); opacity: 0; }
-}
-@keyframes swipe-right {
-  to { transform: translateX(110%) rotate(8deg); opacity: 0; }
-}
 @keyframes enter-left {
   from { transform: translateX(60px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(0);    opacity: 1; }
 }
 @keyframes enter-right {
   from { transform: translateX(-60px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(0);     opacity: 1; }
 }
 
-/* Pulse for loading */
+@keyframes animate-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: animate-fade-in 0.4s ease-out forwards;
+}
+
+/* ── Quiz reveal (pass → show answer) ──────────────── */
+@keyframes quiz-reveal {
+  0%   { opacity: 0.2; transform: scale(0.97); }
+  60%  { transform: scale(1.025); }
+  100% { opacity: 1;   transform: scale(1); }
+}
+.quiz-reveal {
+  animation: quiz-reveal 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── Loading skeleton ───────────────────────────────── */
 .bite-loading {
   animation: bite-pulse 1.5s ease-in-out infinite;
 }
 @keyframes bite-pulse {
   0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
-}
-
-/* Category pill gradient borders */
-.category-glow {
-  box-shadow: 0 0 12px currentColor;
+  50%      { opacity: 0.8; }
 }

@@ -10,7 +10,7 @@ export async function POST(request: Request) {
       url?: string;
     };
 
-    const subscriptions = getAllPushSubscriptions();
+    const subscriptions = await getAllPushSubscriptions();
     if (subscriptions.length === 0) {
       return NextResponse.json({ sent: 0, message: 'No subscribers' });
     }
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
           // Remove invalid/expired subscriptions
           const statusCode = (err as { statusCode?: number })?.statusCode;
           if (statusCode === 404 || statusCode === 410) {
-            deletePushSubscription(sub.endpoint);
+            await deletePushSubscription(sub.endpoint);
           }
           console.error('[/api/notify] push failed:', statusCode, sub.endpoint);
         }

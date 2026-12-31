@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { BottomNav } from '@/components/BottomNav';
+import { ThemeProvider } from '@/components/ThemeProvider';
 
 export const metadata: Metadata = {
-  title: 'Berd — Daily Knowledge Bites',
-  description: 'Personalized knowledge bites for semi-pro soccer, music production, poker, and more.',
+  title: 'Birb',
+  description: 'Daily knowledge bites from books, world events, art, and technology.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Berd',
+    title: 'Birb',
   },
   icons: {
     icon: '/icons/icon.svg',
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0f0f0f',
+  themeColor: '#0e0d0c',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -27,17 +28,21 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" data-theme="night">
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        {/* Prevent theme flash by reading localStorage before paint */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('birb-theme');if(t==='day'||t==='night')document.documentElement.setAttribute('data-theme',t)}catch{}` }} />
       </head>
-      <body className="bg-[#0f0f0f] text-white min-h-screen antialiased">
-        <main className="max-w-md mx-auto pb-20 min-h-screen">
-          {children}
-        </main>
-        <BottomNav />
+      <body style={{ background: 'var(--bg)', color: 'var(--text)' }} className="min-h-screen antialiased">
+        <ThemeProvider>
+          <main className="max-w-md mx-auto pb-20 min-h-screen">
+            {children}
+          </main>
+          <BottomNav />
+        </ThemeProvider>
       </body>
     </html>
   );
