@@ -24,7 +24,7 @@ export async function POST(request: Request) {
           await sendPushNotification(
             { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
             {
-              title: title ?? '🐦 Berd',
+              title: title ?? '🐦 Birb',
               body: body ?? 'Your daily knowledge bite is ready!',
               url: url ?? '/',
               icon: '/icons/icon.svg',

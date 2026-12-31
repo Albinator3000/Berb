@@ -58,7 +58,7 @@ let _ready: Promise<void> | null = null;
 async function getDb(): Promise<Client> {
   if (!_client) {
     _client = createClient({
-      url: process.env.TURSO_DATABASE_URL ?? 'file:berb.db',
+      url: process.env.TURSO_DATABASE_URL ?? 'file:birb.db',
       authToken: process.env.TURSO_AUTH_TOKEN,
     });
   }
