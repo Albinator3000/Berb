@@ -155,22 +155,6 @@ export function BiteCard({
         {(onFocusMore || onFocusLess) && (
           <div className="flex gap-2">
             <button
-              onClick={(e) => { e.stopPropagation(); onFocusLess?.(); }}
-              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
-              style={focusMode === 'less' ? {
-                background: 'rgba(220,38,38,0.18)',
-                border: '1px solid rgba(220,38,38,0.5)',
-                color: '#ef4444',
-              } : {
-                background: 'transparent',
-                border: '1px solid var(--border-card)',
-                color: 'var(--text)',
-              }}
-              aria-label="Less of this topic"
-            >
-              −
-            </button>
-            <button
               onClick={(e) => { e.stopPropagation(); onFocusMore?.(); }}
               className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
               style={focusMode === 'more' ? {
@@ -185,6 +169,22 @@ export function BiteCard({
               aria-label="More of this topic"
             >
               +
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onFocusLess?.(); }}
+              className="w-7 h-7 rounded-lg text-sm font-bold transition-all duration-300 active:scale-90 flex items-center justify-center"
+              style={focusMode === 'less' ? {
+                background: 'rgba(220,38,38,0.18)',
+                border: '1px solid rgba(220,38,38,0.5)',
+                color: '#ef4444',
+              } : {
+                background: 'transparent',
+                border: '1px solid var(--border-card)',
+                color: 'var(--text)',
+              }}
+              aria-label="Less of this topic"
+            >
+              −
             </button>
           </div>
         )}

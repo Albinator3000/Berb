@@ -256,17 +256,12 @@ export default function HomePage() {
             animationClass={animClass}
             focusMode={focusMode}
             onFocusMore={() => {
-              const topic = currentBite.title;
               setFocusMode('more');
-              setFocusTopic(topic);
-              setAnimClass('');
-              addBite(currentBite.category, topic);
+              setFocusTopic(currentBite.title);
             }}
             onFocusLess={() => {
               setFocusMode('less');
               setFocusTopic(null);
-              setAnimClass('');
-              addBite(undefined, null);
             }}
           />
         ) : (
